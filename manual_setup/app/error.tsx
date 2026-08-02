@@ -1,0 +1,34 @@
+"use client";
+
+import { useEffect } from "react";
+import { TriangleAlertIcon } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { logger } from "@/lib/logger";
+
+/**
+ * App Router 라우트 세그먼트 에러 바운더리.
+ * 렌더링 중 예외가 발생하면 Next.js가 이 컴포넌트를 대신 보여줍니다.
+ */
+export default function Error({
+  error,
+  unstable_retry,
+}: {
+  error: Error & { digest?: string };
+  unstable_retry: () => void;
+}) {
+  useEffect(() => {
+    logger.error("route segment error", error);
+  }, [error]);
+
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
+      <TriangleAlertIcon className="text-destructive size-10" />
+      <h1 className="text-2xl font-semibold">문제가 발생했습니다</h1>
+      <p className="text-muted-foreground">
+        예기치 않은 오류가 발생했습니다. 다시 시도해도 계속되면 관리자에게 문의해 주세요.
+      </p>
+      <Button onClick={() => unstable_retry()}>다시 시도</Button>
+    </div>
+  );
+}
