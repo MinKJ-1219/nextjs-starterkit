@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CompassIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** App Router 전역 404 페이지. 알 수 없는 경로 접근 시 렌더링됩니다. */
 export default function NotFound() {
@@ -12,7 +13,9 @@ export default function NotFound() {
       <p className="text-muted-foreground">
         요청하신 주소가 존재하지 않거나 이동되었을 수 있습니다.
       </p>
-      <Button render={<Link href="/" />}>홈으로 돌아가기</Button>
+      <Link href="/" className={cn(buttonVariants())}>
+        홈으로 돌아가기
+      </Link>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BlocksIcon, DatabaseIcon, MoonStarIcon, PaletteIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
 
 const features = [
   {
@@ -48,12 +49,15 @@ export default function Home() {
         </h1>
         <p className="text-muted-foreground max-w-xl text-lg">{siteConfig.description}</p>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <Button size="lg" render={<Link href="/components" />}>
+          <Link href="/components" className={cn(buttonVariants({ size: "lg" }))}>
             컴포넌트 둘러보기
-          </Button>
-          <Button size="lg" variant="outline" render={<Link href="/api-demo" />}>
+          </Link>
+          <Link
+            href="/api-demo"
+            className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
+          >
             API 데모 보기
-          </Button>
+          </Link>
         </div>
       </section>
 
