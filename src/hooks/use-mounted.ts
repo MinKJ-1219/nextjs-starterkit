@@ -7,6 +7,10 @@ function subscribe() {
   return () => {};
 }
 
+function subscribe_2() {
+  return () => {};
+}
+
 /**
  * 컴포넌트가 클라이언트에 마운트된 이후에만 true를 반환합니다.
  * next-themes처럼 서버와 클라이언트의 초기 렌더 결과가 다를 수 있는
