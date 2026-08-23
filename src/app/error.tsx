@@ -18,7 +18,9 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    logger.error("route segment error", error);
+    // digest가 있으면 서버에서 발생한 에러로, instrumentation.ts의 onRequestError가
+    // 이미 Sentry에 보고했으므로 중복 전송을 막는다.
+    logger.error("route segment error", error, { reportsToSentry: !error.digest });
   }, [error]);
 
   return (

@@ -90,12 +90,27 @@ next-themes · react-hook-form + zod · TanStack Query.
 (`nav`), 외부 링크의 단일 소스다. `layout.tsx`의 metadata와
 `site-header.tsx`/`site-footer.tsx`가 모두 이 값을 참조한다.
 
-### 로깅
+### 로깅과 에러 트래킹
 
 `console.log`를 직접 쓰지 않고 `src/lib/logger.ts`의
 `logger.debug/info/warn/error`를 사용한다 (ESLint `no-console: "warn"`으로
 강제됨). 프로덕션에서는 `warn` 이상만, 개발 환경에서는 `debug`부터 모두
-출력한다. 내부 구현만 교체하면 Sentry/Pino 등 실제 로깅 서비스로 전환 가능.
+출력한다. `logger.error`는 콘솔 출력과 별도로 항상 Sentry(`@sentry/nextjs`)
+로도 전송을 시도하며, `NEXT_PUBLIC_SENTRY_DSN`이 비어 있으면 Sentry SDK가
+아무 것도 하지 않으므로 계정 없이도 그대로 동작한다. 내부 구현만 교체하면
+Pino 등 다른 로깅 서비스로도 전환 가능.
+
+Sentry 초기화는 `src/instrumentation.ts`(서버/엣지, `onRequestError`로
+Server Component·Route Handler·Server Action 에러까지 포착)와
+`src/instrumentation-client.ts`(브라우저)에 나뉘어 있고, 실제 `Sentry.init`
+호출은 `src/sentry.server.config.ts`/`src/sentry.edge.config.ts`에 있다.
+`next.config.ts`는 `withSentryConfig`로 감싸져 있는데, 소스맵 업로드용
+`SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN`이 없으면 업로드만 조용히
+건너뛰고 빌드는 정상 진행된다. 루트 레이아웃 자체가 던지는 에러는
+`src/app/error.tsx`가 아니라 `src/app/global-error.tsx`가 처리하며, 이
+파일은 `layout.tsx`를 대체하므로 `<html>`/`<body>`를 직접 정의하고
+`globals.css`를 별도로 import한다(테마 프로바이더가 적용되지 않아 다크
+모드는 반영되지 않음).
 
 ### Hydration mismatch 처리
 
