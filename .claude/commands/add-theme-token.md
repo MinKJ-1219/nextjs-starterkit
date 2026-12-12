@@ -4,7 +4,7 @@ argument-hint: [name] [light-value] [dark-value?] | --font [name] [google-font] 
 allowed-tools: Read, Edit, Bash(npm run format:*), Bash(npm run build:*)
 ---
 
-이 프로젝트(`claude-nextjs-starterkit`)는 Tailwind CSS v4의 CSS-first 방식을 쓰기
+이 프로젝트는 Tailwind CSS v4의 CSS-first 방식을 쓰기
 때문에 `tailwind.config.*` 파일이 없다. 모든 디자인 토큰은 `src/app/globals.css`
 한 파일 안의 세 블록에 나뉘어 있다:
 
@@ -40,7 +40,7 @@ allowed-tools: Read, Edit, Bash(npm run format:*), Bash(npm run build:*)
 ## 폰트 토큰 (`--font <name> <google-font>`)
 
 1. `src/app/layout.tsx`에서 `next/font/google`의 기존 import 라인에 폰트를
-   추가하고, `geistSans`/`geistMono`(11–19행)와 같은 형태로
+   추가하고, `geistSans`/`geistMono` 선언과 같은 형태로
    `const <name>Font = <GoogleFont>({ variable: "--font-<name>", subsets: ["latin"] });`
    를 등록한다.
 2. `<html>`의 template literal className(39행)에 `${<name>Font.variable}`을
