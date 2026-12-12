@@ -40,19 +40,40 @@ Next.js 자체 업데이트로만 해결한다.
 
 ## 아키텍처
 
-새 프로젝트를 시작할 때 반복 셋업(라우팅, 스타일 토큰, 다크 모드, 폼 검증,
-데이터 페칭, 린트/포맷)을 미리 끝내둔 Next.js 스타터킷이다. 스택: Next.js 16
-(App Router, Turbopack) · TypeScript strict · Tailwind CSS v4 (CSS-first,
-`tailwind.config` 파일 없음) · shadcn/ui (`base-nova` 프리셋, Base UI 기반) ·
-next-themes · react-hook-form + zod · TanStack Query.
+Notion DB에 작성한 견적서를 공유 토큰 링크(`/q/[token]`)로 공개하고 PDF로
+내려받게 하는 **견적서 웹 뷰어**다. 요구사항·설계의 단일 소스는 `docs/PRD.md`이며,
+구현은 PRD §9 마일스톤(M0~M4) 순서를 따른다. 스택: Next.js 16 (App Router,
+Turbopack, `cacheComponents`) · TypeScript strict · Tailwind CSS v4 · shadcn/ui
+(`base-nova`) · next-themes · zod · `@notionhq/client` · `@react-pdf/renderer` · Sentry.
 
-### Provider 계층 (`src/app/layout.tsx` → `src/app/providers.tsx`)
+### 라우트 구조와 레이아웃
 
-`RootLayout`이 `Providers`로 전체를 감싸고, `Providers`는 `ThemeProvider`
-(next-themes) → `QueryClientProvider` (TanStack Query, `useState`로 인스턴스당
-1회만 생성) → `TooltipProvider` 순으로 중첩한다. `QueryClientProvider` 안에서
-개발 환경에서만 `ReactQueryDevtools`를 렌더링한다. 새 전역 컨텍스트가
-필요하면 이 파일에 추가한다.
+- `src/app/layout.tsx` — html/body + `Providers`만. 헤더·푸터 없음
+- `src/app/(site)/` — 헤더·푸터가 있는 일반 페이지 그룹 (랜딩 `/`)
+- `src/app/q/[token]/` — 견적서 화면·PDF (M2/M3에서 추가). 사이트 헤더·푸터를
+  노출하지 않도록 `(site)` 밖에 둔다
+
+`Providers`(`src/app/providers.tsx`)는 next-themes `ThemeProvider`만 감싼다.
+견적서 화면은 Server Component만으로 구성하므로 TanStack Query·react-hook-form은
+의도적으로 제거했다. 새 전역 컨텍스트가 필요할 때만 이 파일에 추가한다.
+
+### 캐싱 (`next.config.ts`)
+
+`cacheComponents: true`가 켜져 있다. Notion 조회 함수는 `'use cache'` +
+`cacheLife("quote")`(stale/revalidate 60초, expire 5분) + `cacheTag`를 쓴다.
+이 모드에서는 Server Component가 캐시 경계 밖에서 `new Date()`·`Math.random()`
+등을 읽으면 프리렌더가 실패하므로 주의한다 (만료 판정은 캐시 함수 밖, 요청 시점에).
+`revalidate`가 지난 첫 요청은 이전 값을 받고 백그라운드에서 갱신되므로(stale-while-revalidate),
+수정 반영은 "다음 요청부터, 최대 5분"이다. 루트 `not-found.tsx`·`error.tsx`는 헤더·푸터 없이
+표시되는 것이 의도된 동작이다 (견적서 화면과 공용).
+`/q/*`에는 `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`
+헤더가 설정되어 있다.
+
+### 환경변수와 서버 전용 코드
+
+`src/lib/env.ts`의 `getServerEnv()`가 Notion 관련 변수를 zod로 지연 검증한다
+(첫 호출 시점 — Notion을 안 쓰는 페이지 빌드는 막지 않음). Notion 키를 다루는
+모듈은 반드시 `import "server-only"`로 시작한다. 목록은 `.env.example` 참고.
 
 ### 스타일링 — 토큰이 CSS에 있지 config에 없다
 
@@ -69,26 +90,14 @@ next-themes · react-hook-form + zod · TanStack Query.
 `components.json`이 별칭(`@/components`, `@/lib`, `@/ui`, `@/hooks`)과
 `base-nova` 스타일, `neutral` 베이스 컬러를 정의한다.
 
-최신 shadcn CLI는 react-hook-form에 종속된 옛 `Form` 컴포넌트 대신
-프레임워크 독립적인 `Field` 프리미티브(`Field`, `FieldLabel`, `FieldError`
-등)를 제공한다. `Controller`와 함께 쓰는 실제 예제는
-`src/app/form-demo/page.tsx`에 있다.
-
-### 데모/제거 가능 코드
-
-아래 경로는 스타터킷 데모용이며, 실제 프로젝트로 전환할 때 삭제 대상이다
-(삭제 시 `src/config/site.ts`의 `nav` 배열에서 해당 링크도 함께 제거):
-
-- `src/app/components/page.tsx` — shadcn 컴포넌트 쇼케이스
-- `src/app/form-demo/page.tsx` — react-hook-form + zod 폼 예제
-- `src/app/query-demo/page.tsx` — TanStack Query 예제
-- `src/app/api/hello/route.ts` — 예제 Route Handler
+현재 설치: badge, button, card, dropdown-menu, separator, skeleton, table.
+필요한 컴포넌트는 그때그때 CLI로 추가한다.
 
 ### 설정 단일 소스
 
-`src/config/site.ts`의 `siteConfig`가 사이트명, 설명, 헤더/푸터 네비게이션
-(`nav`), 외부 링크의 단일 소스다. `layout.tsx`의 metadata와
-`site-header.tsx`/`site-footer.tsx`가 모두 이 값을 참조한다.
+`src/config/site.ts`의 `siteConfig`가 서비스명, 설명, 공급자 정보(`issuer`: 상호·
+대표자·사업자등록번호·연락처·입금 계좌·로고 경로)의 단일 소스다. 루트 metadata,
+헤더·푸터, 견적서 웹 화면과 PDF가 모두 이 값을 참조한다 (`issuer`는 현재 placeholder).
 
 ### 로깅과 에러 트래킹
 
