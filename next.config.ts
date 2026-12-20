@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
     },
   },
 
+  // PDF Route Handler가 런타임에 fs로 읽는 폰트(P3-1)와 로고(P0-4)를 서버리스 함수 번들에 포함한다.
+  outputFileTracingIncludes: {
+    "/q/*/pdf": ["./src/assets/fonts/**/*", "./public/brand/**/*"],
+  },
+
   async headers() {
     return [
       {
