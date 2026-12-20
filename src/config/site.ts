@@ -18,8 +18,11 @@ export const siteConfig = {
     phone: "010-0000-0000",
     email: "hello@example.com",
     bankAccount: "은행명 000-000000-00-000 (예금주)",
-    /** public/ 기준 정적 로고 경로. Notion 파일 URL은 1시간 뒤 만료되므로 사용하지 않습니다. */
-    logoPath: "/brand/logo.png",
+    /**
+     * public/ 기준 정적 로고 경로(예: "/brand/logo.png"). Notion 파일 URL은 1시간 뒤 만료되므로 사용하지 않습니다.
+     * null이면 웹·PDF에서 로고 영역을 생략합니다. TODO(P0-4): 로고 파일 추가 후 경로 지정.
+     */
+    logoPath: null as string | null,
   },
 } as const;
 
