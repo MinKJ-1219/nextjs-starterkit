@@ -325,7 +325,7 @@ sequenceDiagram
   읽으면 캐시된 시각으로 고정되므로, 캐시 함수는 날짜 문자열만 반환하고 판정은
   요청 시점 코드에서 수행한다.
 - 캐시 키에 토큰이 포함되므로 토큰별로 캐시가 분리된다. 존재하지 않는 토큰의
-  `null` 결과도 캐시되어, 무작위 토큰 대입 시 Notion 호출이 반복되지 않는다.
+  `null` 결과도 캐시되어, **같은 토큰의 반복 요청**은 Notion을 다시 호출하지 않는다. 매번 다른 토큰을 대입하는 요청은 막지 못하므로 rate limit 대응은 ROADMAP §6 참고.
 - 기본 `'use cache'`는 **서버 인스턴스 메모리**에 저장되므로, 서버리스 환경에서는
   인스턴스마다 첫 요청 때 Notion을 호출한다. MVP 트래픽(일 수십 건)에서는
   허용하고, 필요해지면 `'use cache: remote'`를 검토한다 (§12).
@@ -564,23 +564,23 @@ PDF가 같은 `calcTotals()`를 써야 두 결과가 어긋나지 않는다.
 
 ### M1. Notion 연동 (2~3일)
 
-- [ ] Notion에 §5 구조로 두 DB 생성, Integration 연결, 샘플 견적서 3건(정상·만료·작성중) 입력
+- [x] Notion에 §5 구조로 두 DB 생성, Integration 연결, 샘플 견적서 3건(정상·만료·작성중) 입력
 - [x] `src/lib/env.ts` 환경변수 검증, `.env.example` 갱신 (M0에서 선반영)
-- [ ] `notion/client.ts`, `mappers.ts`, `quotes.ts` 구현 — 완료 조건: 샘플 토큰으로 `Quote` 객체가 반환되고 잘못된 토큰은 `null`
-- [ ] `quote/schema.ts`, `calc.ts`, `status.ts`, `format.ts` 구현 — 완료 조건: FR-03 예시 금액, Asia/Seoul 만료 경계(당일 23:59:59) 수동 검증
+- [x] `notion/client.ts`, `mappers.ts`, `quotes.ts` 구현 — 완료 조건: 샘플 토큰으로 `Quote` 객체가 반환되고 잘못된 토큰은 `null`
+- [x] `quote/schema.ts`, `calc.ts`, `status.ts`, `format.ts` 구현 — 완료 조건: FR-03 예시 금액, Asia/Seoul 만료 경계(당일 23:59:59) 수동 검증
 - [ ] `scripts/issue-tokens.ts` — 완료 조건: FR-09 수용 기준 충족
 
 ### M2. 웹 화면 (3일)
 
-- [ ] `/q/[token]` 페이지, 레이아웃(`noindex`), not-found, 만료 화면 — 완료 조건: FR-01·02·05·06 충족
-- [ ] `components/quote/*` 구현, 표/카드 반응형 전환 — 완료 조건: 375·768·1280px에서 FR-08 충족
+- [x] `/q/[token]` 페이지, 레이아웃(`noindex`), not-found, 만료 화면 — 완료 조건: FR-01·02·05·06 충족
+- [x] `components/quote/*` 구현, 표/카드 반응형 전환 — 완료 조건: 375·768·1280px에서 FR-08 충족
 - [ ] Pretendard `next/font/local` 적용
 - [x] `Referrer-Policy: no-referrer` 헤더 적용 (M0에서 선반영) (`next.config.ts`의 `headers`)
 
 ### M3. PDF (3일)
 
-- [ ] 폰트 서브셋 생성·등록, 한글 줄바꿈 처리
-- [ ] `QuotePdf` 레이아웃, 페이지 나눔, 페이지 번호 — 완료 조건: 품목 1개·30개·긴 품목명 샘플로 FR-04 충족
+- [x] 폰트 등록(원본 TTF, 임베드 시 자동 서브셋), 한글 줄바꿈 처리
+- [x] `QuotePdf` 레이아웃, 페이지 나눔, 페이지 번호 — 완료 조건: 품목 1개·30개·긴 품목명 샘플로 FR-04 충족
 - [ ] `/q/[token]/pdf` Route Handler, 응답 헤더, 만료 시 410 — 완료 조건: Chrome·iOS Safari·카카오톡 인앱에서 다운로드 확인
 
 ### M4. 마무리와 배포 (2일)

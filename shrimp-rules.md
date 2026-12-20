@@ -98,6 +98,9 @@
 
 - 동적 라우트 `params`는 Promise: `PageProps<"/q/[token]">`, `RouteContext<"/q/[token]/pdf">`로
   타입 지정 후 `await params`.
+- `/q/[token]/page.tsx`의 `generateStaticParams`(형식이 틀린 샘플 1개)를 지우지 말 것. 이것이 있어야
+  `params`를 Suspense 밖에서 읽고 `notFound()`가 **실제 HTTP 404**를 낸다. 토큰·공개 판정은 Suspense
+  밖, 만료 판정만 `<Suspense>` + `connection()` 안에서 한다.
 - 만료 견적서: 웹은 만료 안내 화면(금액 숨김), PDF 라우트는 **HTTP 410**.
 - PDF 응답 헤더: `Content-Type: application/pdf`,
   `Content-Disposition: attachment; filename="quote.pdf"; filename*=UTF-8''<인코딩된 한글명>`,

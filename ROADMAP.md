@@ -6,19 +6,19 @@
 > 요구사항·설계의 단일 소스는 여전히 PRD이며, PRD에 없는 내용을 이 문서에서 제안할 때는 `(제안)`으로 표시한다.
 > Task ID(`P1-3` 등)는 커밋 메시지·이슈에서 참조한다. 예: `feat: 금액 계산 함수 구현 (P1-5)`
 
-## 0. 현재 상태 요약 (2026-12-13 기준)
+## 0. 현재 상태 요약 (2026-12-20 기준)
 
 | 구분                        | 상태                                                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | M0. 정리와 기반             | ✅ 완료 — 데모 제거, `(site)` 라우트 그룹, `siteConfig.issuer`(placeholder), `cacheComponents` + `quote` 캐시 프로필, 의존성 설치, `table` |
-| M1. Notion 연동             | 🟡 일부 — `src/lib/env.ts`·`.env.example`만 완료. `lib/notion/*`, `lib/quote/*`, `scripts/issue-tokens.ts` 없음                            |
-| M2. 웹 화면                 | 🟡 일부 — `/q/*`의 `Referrer-Policy`·`X-Robots-Tag` 헤더만 완료. `src/app/q/[token]/` 라우트 없음, 웹 폰트는 Geist(latin)                  |
-| M3. PDF                     | ⬜ 미착수 — `@react-pdf/renderer` 설치만 완료, 폰트 파일(`src/assets/fonts/`) 없음                                                         |
-| M4. 마무리와 배포           | ⬜ 미착수                                                                                                                                  |
+| M1. Notion 연동             | 🟡 1차 완료 — Notion DB·샘플 6건, `lib/notion/*`·`lib/quote/*` 구현. 남은 것: `scripts/issue-tokens.ts`(P1-9)·문서화(P1-10)                |
+| M2. 웹 화면                 | 🟡 1차 완료 — `/q/[token]` 상세·만료·404·반응형. 남은 것: Pretendard 웹 폰트(P2-7)·승인/비고/인쇄(P2-8)·검증(P2-9)                         |
+| M3. PDF                     | 🟡 1차 완료 — 폰트·`QuotePdf`·`/q/[token]/pdf`(410/404). 남은 것: 한글 금액·비고·계좌(P3-4), 브라우저·인앱 검증(P3-6)                      |
+| M4. 마무리와 배포           | 🟡 진행 중 — P4-3 보안 점검·P4-4 품질 게이트/리뷰 완료, P4-5 Vercel 배포 대기                                                              |
 | 테스트 러너 / CI            | ⬜ 없음 — `npm run test`·GitHub Actions 미구성 (PRD 명시 사항 아님)                                                                        |
 | 출시 계획                   | 🚀 1차(MVP Slice, 21개) → 2차로 나눠 출시. 범위는 §4.0 참고                                                                                |
 | `npm run issue-tokens` 명령 | ⬜ `package.json`에 미등록                                                                                                                 |
-| 로고 파일                   | ⬜ `public/brand/logo.png` 없음 (`siteConfig.issuer.logoPath`만 지정됨)                                                                    |
+| 로고 파일                   | ⬜ 없음 — 1차는 `siteConfig.issuer.logoPath = null`로 로고 영역 생략 (P0-4에서 파일 추가 후 경로 지정)                                     |
 
 ## 1. 프로젝트 개요
 
@@ -197,6 +197,20 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
 >
 > 이 순서는 Shrimp 작업 목록(`shrimp_data/tasks.json`)의 의존성에도 반영되어 있다. 2차 Task는 모두 P4-5에 의존한다.
 
+**1차 진행 기록 (2026-12-20)** — 계획과 달라졌거나 실행 중 확정한 사항
+
+| Task        | 결정·발견                                                                                                                                                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 순서        | Shrimp 의존성은 한 줄로 이어져 있지만 P1-4~P1-6은 Notion과 무관하므로 P1-2·P1-3보다 먼저 진행                                                                                                                                          |
+| P1-1        | KS X 1001 서브셋은 범위 밖 음절(똠·뷁 등)이 빠져 레이아웃이 깨짐 → **원본 TTF 채택** (PDF에는 사용 글리프만 임베드, 30품목 28KB)                                                                                                       |
+| P1-2        | 샘플은 Notion API로 생성(정상·만료·작성중·품목 0개·품목 30개(승인)·발행일 누락 6건). DB 생성 직후 API로 만든 품목은 역방향 Relation이 비어 복구함                                                                                      |
+| P1-3        | `Notion-Version: 2025-09-03` 고정. DB ID → `databases.retrieve`로 data source ID를 얻고 프로세스당 1회 메모이즈 (환경변수 추가 없음). 페이지 Relation 속성은 25개에서 잘리므로 품목은 Relation 필터로 조회                             |
+| P2-2        | `cacheComponents`에서 Suspense 안의 `notFound()`는 HTTP 200이 됨. `generateStaticParams`로 형식이 틀린 샘플 1개를 주고 접근 판정을 Suspense 밖에서 해 **실제 404** 확보, 만료 판정만 Suspense + `connection()` 안에서 수행             |
+| P3-3        | react-pdf 4.9: Page에 `paddingBottom`이 있으면 절대 위치 `bottom`의 페이지 번호가 사라짐 → `top` 계산으로 배치. 제목 `letterSpacing`은 줄 겹침을 일으켜 제거                                                                           |
+| P4-4        | code-reviewer 리뷰 반영: Notion `rich_text.equals`가 **대소문자를 구분하지 않음**을 실측 → 앱에서 토큰을 `===`로 재비교. 같은 토큰 다중 견적서는 404 + `logger.error`, 시간 포함 날짜는 서울 날짜로 변환                               |
+| 알려진 이슈 | 공개 견적서 토큰의 대소문자 변형을 인스턴스에서 **처음** 요청하면 드물게 HTTP 200(화면은 404 문구 + noindex, 데이터 노출 없음)이 나오고 서버 로그에 React `resumable slots` 오류가 남음. 재현 4회 후 재현되지 않음 → 2차 P2-9에서 추적 |
+| 기타        | `env.ts`의 `z.httpUrl()`이 `http://localhost:3000`을 거부하던 M0 버그 수정. 개발용 Integration(`API_Test`)은 다른 개인 페이지에도 접근 가능 → **P4-5 전에 두 DB에만 연결된 읽기 전용 Integration을 새로 발급** 필요                    |
+
 ---
 
 ### Phase 0: 프로젝트 셋업 (예상 0.5~1일, 대부분 완료)
@@ -240,36 +254,36 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
 **목표**: 공유 토큰으로 Notion에서 검증된 `Quote` 객체를 가져오고, 금액·상태·만료를 정확하게 계산한다. 동시에 가장 불확실한 두 기술 요소(Notion API 버전, react-pdf 한글)를 **스파이크로 먼저 검증**한다.
 **마일스톤**: 로컬에서 `npm run issue-tokens`로 발급한 토큰으로 `getQuoteByToken()`이 올바른 `Quote`를 반환하고, 금액·만료 경계 테스트가 모두 통과한다.
 
-- [ ] **[P1-1] 스파이크: react-pdf 한글 렌더링 PoC** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P1-1] 스파이크: react-pdf 한글 렌더링 PoC** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: PRD는 M3 첫날로 잡았지만, 실패 시 설계(print CSS 비중 확대)가 바뀌므로 **앞당긴다** (제안). Pretendard 정적 TTF Regular·Bold를 `src/assets/fonts/`에 저장하고, 임시 스크립트로 긴 한글 품목명 30행 PDF를 생성
   - 결과 (2026-12-20): ✅ 성공. KS X 1001 서브셋은 범위 밖 음절(똠·뷁 등)이 누락되며 레이아웃이 깨져 **원본 TTF 채택** (PDF 임베드 시 자동 서브셋, 30품목 약 24KB·약 0.2초). 기본 하이픈 처리는 띄어쓰기 없는 긴 한글 단어가 셀 밖으로 넘치고, 음절 분리만 하면 `퍼블-`처럼 하이픈이 붙으므로 한글 음절을 `{ string, hyphen: null }` 조각으로 반환하는 콜백 채택
   - 완료 조건: ① 생성된 PDF에서 한글이 깨지지 않고 ② 긴 품목명이 셀 안에서 단어 중간 하이픈 없이 줄바꿈되며 ③ 파일 크기 1MB 이하. 결과(성공/실패, 사용한 `registerHyphenationCallback` 방식)를 PR 설명에 기록
   - 의존성: 없음
-- [ ] **[P1-2] Notion DB 생성 및 샘플 데이터 입력** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P1-2] Notion DB 생성 및 샘플 데이터 입력** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: PRD §5 속성 이름·타입 그대로 `견적서`·`견적 품목` DB 생성, 양방향 Relation, 견적서 페이지에 품목 DB Linked view 추가. Integration 생성(읽기 + 콘텐츠 업데이트 권한) 후 두 DB에만 연결
   - 완료 조건: 샘플 견적서 5건 존재 — 정상(`발송`, 품목 2개 FR-03 예시값) · 만료(유효기간 과거) · `작성중` · 품목 0개 · 품목 30개(긴 품목명 포함). `.env.local`에 키·DB ID 입력 완료
   - 의존성: 없음
-- [ ] **[P1-3] 스파이크: Notion API 버전 및 data source 조회 방식 확정** `🚀 1차` `난이도: M` `예상: 0.5일`
+- [x] **[P1-3] 스파이크: Notion API 버전 및 data source 조회 방식 확정** `🚀 1차` `난이도: M` `예상: 0.5일`
   - 설명: `@notionhq/client` v5는 2025-09 API 버전부터 DB 조회가 **data source 기반**이다. DB ID로 data source ID를 얻는 방식(조회 vs 환경변수 추가)과 Rich text·Status·Relation·Date 필터 문법을 실제 호출로 확인
   - 완료 조건: `공유 토큰 = X` 필터로 견적서 1건, `견적서 Relation = pageId` 필터로 품목 목록을 가져오는 최소 코드가 동작하고, 사용할 API 버전·SDK 버전을 `client.ts` 주석에 고정. 환경변수 추가가 필요하면 `env.ts`·`.env.example` 갱신
   - 의존성: P1-2
-- [ ] **[P1-4] `lib/quote/schema.ts` — zod 스키마와 `Quote` 타입** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P1-4] `lib/quote/schema.ts` — zod 스키마와 `Quote` 타입** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: PRD §5.3 스키마 구현. 품목 최대 100개 제한(`z.array(...).max(100)`, 제안) 포함
   - 완료 조건: 필수 필드(`issuedAt` 등) 누락 객체에 대해 `safeParse`가 실패하고 `issues[].path`에 필드명이 담김. `any` 없이 `npm run typecheck` 통과
   - 의존성: 없음
-- [ ] **[P1-5] `lib/quote/calc.ts` — `calcTotals()`** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P1-5] `lib/quote/calc.ts` — `calcTotals()`** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: 품목 금액 = 수량 × 단가, 공급가액 = 합, 부가세 = `Math.floor(공급가액 × 0.1)`, 합계 = 공급가액 + 부가세. 정수 연산으로 부동소수점 오차 방지 (예: `Math.floor(supply / 10)`)
   - 완료 조건: (3 × 100,000) + (1 × 55,500) → 공급가액 355,500 / 부가세 35,550 / 합계 391,050, 품목 0개 → 전부 0. 단위 테스트(P0-5) 또는 수동 검증 기록
   - 의존성: P1-4
-- [ ] **[P1-6] `lib/quote/status.ts` · `format.ts` — 공개·만료 판정과 포맷터** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P1-6] `lib/quote/status.ts` · `format.ts` — 공개·만료 판정과 포맷터** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: `isPublic(status)`(`발송`·`승인`만 true), `isExpired(validUntil, now)`(Asia/Seoul, 유효기간 당일 23:59:59까지 유효), `daysUntil()`(D-n 표시용), `formatKrw()`(`Intl.NumberFormat("ko-KR")` + "원"), `formatDate()`. `now`는 인자로 주입해 테스트 가능하게 한다
   - 완료 조건: 유효기간 `2026-11-10`에 대해 KST `2026-11-10T23:59:59` → 유효, `2026-11-11T00:00:00` → 만료. 서버 TZ가 UTC여도 같은 결과
   - 의존성: P1-4
-- [ ] **[P1-7] `lib/notion/client.ts` · `mappers.ts`** `🚀 1차` `난이도: M` `예상: 1일`
+- [x] **[P1-7] `lib/notion/client.ts` · `mappers.ts`** `🚀 1차` `난이도: M` `예상: 1일`
   - 설명: `import "server-only"` + Notion Client 싱글턴. Notion 속성 이름 상수를 `mappers.ts` 한 곳에 모으고, 속성 → 평평한 객체 변환(Rich text 병합, Date `start`만 사용, `순서` 비면 생성 시각 순)
   - 완료 조건: P1-2 샘플 5건의 원본 응답을 변환하면 모두 `quoteSchema.safeParse` 성공. 클라이언트 컴포넌트에서 import 시 빌드 에러 발생(server-only 확인)
   - 의존성: P1-3, P1-4
-- [ ] **[P1-8] `lib/notion/quotes.ts` — `getQuoteByToken()`** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P1-8] `lib/notion/quotes.ts` — `getQuoteByToken()`** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: `'use cache'` + `cacheLife("quote")` + `cacheTag(\`quote:${token}\`)`. 견적서 조회 → 품목 조회 → 변환 → 검증. 없으면 `null`(캐시됨), 검증 실패 시 `logger.error`에 누락 필드명 기록 후 에러를 던짐(오류 화면용). 캐시 함수 안에서 현재 시각을 읽지 않는다
   - 완료 조건: 유효 토큰 → `Quote`, 없는 토큰 → `null`, 같은 토큰 2회 호출 시 두 번째는 Notion 호출 없음(로그로 확인), 반환값에 Notion 페이지 ID가 포함되지 않음
   - 의존성: P1-7
@@ -289,27 +303,27 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
 **목표**: 클라이언트가 링크를 열면 모바일·데스크톱에서 견적서를 정확히 확인할 수 있다. 비공개·없는 토큰·만료·오류가 모두 의도한 화면으로 처리된다.
 **마일스톤**: FR-01·02·05·06·08·10 수용 기준을 375 / 768 / 1280px에서 모두 충족.
 
-- [ ] **[P2-1] `/q/[token]` 레이아웃 · not-found** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P2-1] `/q/[token]` 레이아웃 · not-found** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: 최소 레이아웃(사이트 헤더·푸터 없음) + `metadata.robots = { index: false, follow: false }`. `not-found.tsx` 문구 "견적서를 찾을 수 없습니다. 링크를 다시 확인해 주세요."
   - 완료 조건: 페이지 HTML에 `<meta name="robots" content="noindex, nofollow">` 존재, 응답 헤더에 `X-Robots-Tag`·`Referrer-Policy` 존재
   - 의존성: 없음
-- [ ] **[P2-2] `/q/[token]/page.tsx` — 조회·분기 로직** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P2-2] `/q/[token]/page.tsx` — 조회·분기 로직** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: `PageProps<'/q/[token]'>`로 `await params`. 토큰 정규식 `/^[A-Za-z0-9_-]{22}$/` 불일치 → 즉시 `notFound()`. `getQuoteByToken` → `null` 또는 `!isPublic` → `notFound()`, `isExpired` → `QuoteExpired`, 그 외 → `QuoteView`. 만료 판정은 요청 시점(`cacheComponents` 하에서 동적 경계 처리 — `node_modules/next/dist/docs/` 확인 필수)
   - 완료 조건: 없는 토큰·`작성중` 토큰·형식이 틀린 토큰 모두 **동일한** 404 HTML과 HTTP 404. 형식이 틀린 토큰은 Notion 호출 0회. `npm run build` 시 프리렌더 에러 없음
   - 의존성: P1-6, P1-8, P2-1
-- [ ] **[P2-3] `quote-header` · `quote-issuer` · `quote-totals` 컴포넌트** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P2-3] `quote-header` · `quote-issuer` · `quote-totals` 컴포넌트** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: 로고·"견적서"·견적번호, 수신(클라이언트·담당자)/공급자(`siteConfig.issuer`), 발행일·유효기간(남은 일수 ≤ 7이면 `D-n` outline 배지), 합계 요약 카드(품목 표보다 위), 금액 상세(공급가액·부가세·합계). 숫자 우측 정렬·`tabular-nums`
   - 완료 조건: FR-01 표시 항목 전부 노출, FR-03 예시 금액이 "391,050원"으로 표시, FR-10 공급자 정보 표시
   - 의존성: P1-5, P1-6, P2-2
-- [ ] **[P2-4] `quote-items-table` (md 이상) · `quote-items-list` (md 미만)** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P2-4] `quote-items-table` (md 이상) · `quote-items-list` (md 미만)** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: 표는 shadcn `Table` + `<th scope="col">`, 번호·품목명·규격·수량·단가·금액. 모바일은 품목별 `Card`. 품목 0개 시 "등록된 품목이 없습니다"
   - 완료 조건: 375px에서 가로 스크롤 없음(긴 품목명·큰 금액 포함), 768px 이상에서 표 표시, 품목 0개 문구 표시
   - 의존성: P2-3
-- [ ] **[P2-5] `download-button` — 데스크톱 상단 / 모바일 하단 고정 바** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P2-5] `download-button` — 데스크톱 상단 / 모바일 하단 고정 바** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: `Button`의 `render`로 `<a href="/q/<token>/pdf" download>` 렌더링 (`"use client"` 불필요). 모바일 하단 고정 바는 본문을 가리지 않도록 하단 여백 확보
   - 완료 조건: 375×667에서 첫 화면 하단에 다운로드 버튼이 보이고, 마지막 품목이 버튼에 가려지지 않음
   - 의존성: P2-3
-- [ ] **[P2-6] `quote-expired` 만료 화면 및 오류 화면 문구 통일** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P2-6] `quote-expired` 만료 화면 및 오류 화면 문구 통일** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: "유효기간이 지난 견적서입니다", 견적번호·유효기간만 표시(금액 숨김), 작성자 연락처 + `mailto:` 재발행 요청 버튼. 루트 `error.tsx` 문구를 "잠시 후 다시 시도해 주세요"로 통일, Notion 원본 메시지 비노출
   - 완료 조건: FR-05 웹 수용 기준 충족(금액 텍스트 0건), 발행일 누락 샘플에서 일반 오류 화면 표시 + 화면에 필드명·스택 미노출
   - 의존성: P2-2
@@ -333,15 +347,15 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
 **목표**: 버튼 한 번으로 웹과 같은 데이터·금액의 한글 PDF를 받는다.
 **마일스톤**: 품목 1개·30개·긴 품목명 샘플로 FR-04 충족, 만료 시 410, Chrome·iOS Safari·카카오톡 인앱에서 다운로드 확인.
 
-- [ ] **[P3-1] `register-fonts.ts` · `pdf-theme.ts`** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P3-1] `register-fonts.ts` · `pdf-theme.ts`** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: P1-1 결과를 정식 모듈로 이전. `Font.register`(Regular·Bold), `Font.registerHyphenationCallback`. `globals.css` 라이트 모드 토큰 값을 PDF 상수로 옮기고, "토큰 변경 시 함께 수정" 주석을 파일 상단에 명시
   - 완료 조건: 폰트 등록이 모듈 1회만 실행(중복 등록 없음), Vercel 빌드 산출물에 폰트 파일 포함 확인 방식(`outputFileTracingIncludes` 필요 여부) 결정
   - 의존성: P1-1
-- [ ] **[P3-2] `QuotePdf` — 헤더·수신/공급자·일자·합계 요약** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P3-2] `QuotePdf` — 헤더·수신/공급자·일자·합계 요약** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: PRD §7.2 레이아웃. A4 세로, 여백 20mm, 본문 9pt, 로고(`public/brand/logo.png`)
   - 완료 조건: 웹과 같은 `calcTotals`·`formatKrw`·`formatDate` 사용, FR-10 공급자 정보가 웹과 동일
   - 의존성: P3-1, P0-4(로고)
-- [ ] **[P3-3] `QuotePdf` — 품목 표 페이지 나눔·페이지 번호** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P3-3] `QuotePdf` — 품목 표 페이지 나눔·페이지 번호** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: 표 머리글 `fixed`로 매 페이지 반복, 합계 블록 `wrap={false}`로 마지막 페이지에만, 하단 `n / N`
   - 완료 조건: 품목 30개 샘플에서 여러 페이지로 나뉘고 각 페이지에 머리글 반복, 합계는 마지막 페이지에만, 긴 품목명이 셀 안에서 줄바꿈
   - 의존성: P3-2
@@ -349,7 +363,7 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: `formatKrwInWords()` — "일금 삼십구만천오십원정"(`lib/quote/format.ts`), PDF 하단 비고·입금 계좌
   - 완료 조건: 391,050 → "일금 삼십구만천오십원정", 0원·1억 이상 경계 값 테스트 통과
   - 의존성: P3-2
-- [ ] **[P3-5] `/q/[token]/pdf/route.ts` — Route Handler** `🚀 1차` `난이도: M` `예상: 0.5~1일`
+- [x] **[P3-5] `/q/[token]/pdf/route.ts` — Route Handler** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: `RouteContext<'/q/[token]/pdf'>`, 페이지와 같은 토큰 검사·`getQuoteByToken`·공개 판정. 만료 → 410(PDF 미생성), 미공개·없음 → 404. `renderToBuffer` 후 헤더: `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="quote.pdf"; filename*=UTF-8''<견적서_<견적번호>_<클라이언트명>.pdf 인코딩>`, `X-Robots-Tag: noindex`, `Cache-Control: private, no-store`. 파일명 금지 문자 치환
   - 완료 조건: FR-04·FR-05(PDF)·FR-06 수용 기준을 `curl -I`로 확인, 품목 30개 서버 처리 3초 이하·파일 1MB 이하(로그로 측정)
   - 의존성: P3-3, P2-2
@@ -373,11 +387,11 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: 견적서 열람·PDF 다운로드 시 토큰 앞 6자만 기록. 프로덕션은 `warn` 이상만 출력하므로 KPI(다운로드율) 집계 경로를 확정해야 함 (Open Question Q9)
   - 완료 조건: 로그에 토큰 전체가 남지 않음, 집계 방법이 README에 문서화
   - 의존성: P2-2, P3-5
-- [ ] **[P4-3] 보안 점검** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P4-3] 보안 점검** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: 클라이언트 번들에 `NOTION_` 문자열 미포함 확인, HTML·PDF에 Notion 페이지 ID 미노출, 오류 화면에 원본 메시지 미노출, `/q/*` 헤더 확인
   - 완료 조건: `.next/static` 검색 결과 `NOTION_API_KEY`·DB ID 0건, PRD §4 보안 항목 체크리스트 전부 통과
   - 의존성: P2-2, P3-5
-- [ ] **[P4-4] 품질 게이트 통과 및 코드 리뷰** `🚀 1차` `난이도: S` `예상: 0.5일`
+- [x] **[P4-4] 품질 게이트 통과 및 코드 리뷰** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: `npm run typecheck && npm run lint && npm run format:check` (+ `npm run test`), `code-reviewer` 서브에이전트 리뷰 반영
   - 완료 조건: 모든 명령 통과, 리뷰 지적 사항 중 정확성·보안 항목 0건 잔존
   - 의존성: Phase 1~3 완료
@@ -472,19 +486,20 @@ gantt
 
 ## 6. 리스크 및 대응 방안
 
-| 리스크                                                                           | 영향도 | 발생 가능성 | 대응 방안                                                                                            |
-| -------------------------------------------------------------------------------- | ------ | ----------- | ---------------------------------------------------------------------------------------------------- |
-| react-pdf 한글 줄바꿈·자간·폰트 임베드 품질 문제                                 | 높음   | 중간        | **P1-1 스파이크로 앞당겨 검증**. 실패 시 FR-11(print CSS)을 Must로 격상하고 PDF 범위 재협의          |
-| Notion API 2025-09 data source 전환으로 조회 방식 불일치 (`@notionhq/client` v5) | 높음   | 중간        | P1-3 스파이크에서 API·SDK 버전 고정, 조회 코드를 `lib/notion/` 안에만 둠                             |
-| 작성자가 Notion 속성 이름·타입 변경                                              | 높음   | 중간        | 속성 이름 상수를 `mappers.ts`에 집중, zod 실패 시 Sentry에 필드명 기록 (P4-1)                        |
-| `cacheComponents` 환경에서 요청 시점 판정(`new Date()`)으로 프리렌더 실패        | 중간   | 높음        | 만료 판정을 캐시 밖 동적 경계에서 수행, 착수 전 `node_modules/next/dist/docs/` 캐싱 문서 확인 (P2-2) |
-| Asia/Seoul 만료 경계 오판 (Vercel 서버 TZ는 UTC)                                 | 높음   | 중간        | `now` 주입형 순수 함수 + 경계 테스트 (P1-6, P0-5)                                                    |
-| 카카오톡 인앱 브라우저에서 PDF 다운로드 차단                                     | 중간   | 높음        | P3-6에서 실측, 필요 시 "외부 브라우저로 열기" 안내 UI 추가 (Q7)                                      |
-| 폰트 파일이 Vercel 함수 번들에 포함되지 않음 / 함수 크기·콜드 스타트 증가        | 중간   | 중간        | 2굵기만(약 5.4MB), `outputFileTracingIncludes`로 포함 보장, 프리뷰 배포로 조기 확인 (P3-1, P4-5)     |
-| 자동 테스트 부재로 금액 계산 회귀                                                | 높음   | 낮음        | (제안) Vitest로 `lib/quote/*` 단위 테스트 (P0-5)                                                     |
-| 링크 유출                                                                        | 중간   | 중간        | 토큰 삭제로 회수(흐름 D), 유효기간 설정 권장, PIN은 Post-MVP                                         |
-| 수정 내용이 최대 5분 늦게 반영                                                   | 낮음   | 높음        | 운영 가이드에 명시 (P4-7), 필요 시 웹훅(P5-4)                                                        |
-| 서버리스 인스턴스별 메모리 캐시로 Notion 호출 증가                               | 낮음   | 낮음        | MVP 트래픽에서는 허용, 지표 악화 시 `'use cache: remote'` (P5-5)                                     |
+| 리스크                                                                                                | 영향도 | 발생 가능성 | 대응 방안                                                                                            |
+| ----------------------------------------------------------------------------------------------------- | ------ | ----------- | ---------------------------------------------------------------------------------------------------- |
+| 형식이 맞는 무작위 토큰 대량 요청으로 Notion rate limit(초당 3회) 소진 (null 캐시는 같은 토큰만 막음) | 중간   | 낮음        | 1차는 수용. 운영 중 429가 보이면 Vercel Firewall rate limit 또는 proxy 단 제한 추가 (Post-MVP)       |
+| react-pdf 한글 줄바꿈·자간·폰트 임베드 품질 문제                                                      | 높음   | 중간        | **P1-1 스파이크로 앞당겨 검증**. 실패 시 FR-11(print CSS)을 Must로 격상하고 PDF 범위 재협의          |
+| Notion API 2025-09 data source 전환으로 조회 방식 불일치 (`@notionhq/client` v5)                      | 높음   | 중간        | P1-3 스파이크에서 API·SDK 버전 고정, 조회 코드를 `lib/notion/` 안에만 둠                             |
+| 작성자가 Notion 속성 이름·타입 변경                                                                   | 높음   | 중간        | 속성 이름 상수를 `mappers.ts`에 집중, zod 실패 시 Sentry에 필드명 기록 (P4-1)                        |
+| `cacheComponents` 환경에서 요청 시점 판정(`new Date()`)으로 프리렌더 실패                             | 중간   | 높음        | 만료 판정을 캐시 밖 동적 경계에서 수행, 착수 전 `node_modules/next/dist/docs/` 캐싱 문서 확인 (P2-2) |
+| Asia/Seoul 만료 경계 오판 (Vercel 서버 TZ는 UTC)                                                      | 높음   | 중간        | `now` 주입형 순수 함수 + 경계 테스트 (P1-6, P0-5)                                                    |
+| 카카오톡 인앱 브라우저에서 PDF 다운로드 차단                                                          | 중간   | 높음        | P3-6에서 실측, 필요 시 "외부 브라우저로 열기" 안내 UI 추가 (Q7)                                      |
+| 폰트 파일이 Vercel 함수 번들에 포함되지 않음 / 함수 크기·콜드 스타트 증가                             | 중간   | 중간        | 2굵기만(약 5.4MB), `outputFileTracingIncludes`로 포함 보장, 프리뷰 배포로 조기 확인 (P3-1, P4-5)     |
+| 자동 테스트 부재로 금액 계산 회귀                                                                     | 높음   | 낮음        | (제안) Vitest로 `lib/quote/*` 단위 테스트 (P0-5)                                                     |
+| 링크 유출                                                                                             | 중간   | 중간        | 토큰 삭제로 회수(흐름 D), 유효기간 설정 권장, PIN은 Post-MVP                                         |
+| 수정 내용이 최대 5분 늦게 반영                                                                        | 낮음   | 높음        | 운영 가이드에 명시 (P4-7), 필요 시 웹훅(P5-4)                                                        |
+| 서버리스 인스턴스별 메모리 캐시로 Notion 호출 증가                                                    | 낮음   | 낮음        | MVP 트래픽에서는 허용, 지표 악화 시 `'use cache: remote'` (P5-5)                                     |
 
 ## 7. PRD에서 확인이 필요한 사항 (Open Questions)
 
