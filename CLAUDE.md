@@ -50,8 +50,14 @@ Turbopack, `cacheComponents`) · TypeScript strict · Tailwind CSS v4 · shadcn/
 
 - `src/app/layout.tsx` — html/body + `Providers`만. 헤더·푸터 없음
 - `src/app/(site)/` — 헤더·푸터가 있는 일반 페이지 그룹 (랜딩 `/`)
-- `src/app/q/[token]/` — 견적서 화면·PDF (M2/M3에서 추가). 사이트 헤더·푸터를
+- `src/app/q/[token]/` — 견적서 화면(`page.tsx`)·PDF(`pdf/route.ts`). 사이트 헤더·푸터를
   노출하지 않도록 `(site)` 밖에 둔다
+
+**`/q/[token]`이 실제 HTTP 404를 내는 구조 (깨뜨리지 말 것)**: `cacheComponents`에서는
+Suspense 안에서 `notFound()`를 호출하면 이미 200이 확정된 뒤라 404가 나가지 않는다.
+그래서 `page.tsx`는 `generateStaticParams`로 형식이 틀린 샘플 하나를 반환해 `params`를
+Suspense 밖에서 읽고, 토큰 형식 검사 → `getQuoteByToken`(캐시) → 공개 판정까지 스트리밍 전에
+끝낸다. 현재 시각이 필요한 만료 판정만 `<Suspense>` + `connection()` 안에서 한다.
 
 `Providers`(`src/app/providers.tsx`)는 next-themes `ThemeProvider`만 감싼다.
 견적서 화면은 Server Component만으로 구성하므로 TanStack Query·react-hook-form은
@@ -67,7 +73,8 @@ Turbopack, `cacheComponents`) · TypeScript strict · Tailwind CSS v4 · shadcn/
 수정 반영은 "다음 요청부터, 최대 5분"이다. 루트 `not-found.tsx`·`error.tsx`는 헤더·푸터 없이
 표시되는 것이 의도된 동작이다 (견적서 화면과 공용).
 `/q/*`에는 `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`
-헤더가 설정되어 있다.
+헤더가 설정되어 있다. PDF Route Handler가 fs로 읽는 폰트(`src/assets/fonts/`, Pretendard
+원본 TTF — 직접 서브셋 금지)와 로고는 `outputFileTracingIncludes`로 함수 번들에 포함한다.
 
 ### 환경변수와 서버 전용 코드
 
