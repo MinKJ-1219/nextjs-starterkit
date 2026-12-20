@@ -138,7 +138,7 @@ Notion 페이지를 그대로 공개 공유하면 내부 메모나 다른 견적
 | 구분      | 요구사항                                                                                                                                |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | 성능      | 캐시가 있는 견적서 상세 페이지: 모바일(4G) **LCP 2.5초 이하**. 캐시가 없을 때 서버 응답(TTFB) 2초 이하                                  |
-| 성능      | PDF 생성: 품목 30개 기준 서버 처리 **3초 이하**, 파일 크기 **1MB 이하** (폰트 서브셋 포함)                                              |
+| 성능      | PDF 생성: 품목 30개 기준 서버 처리 **3초 이하**, 파일 크기 **1MB 이하** (임베드 시 사용 글리프만 서브셋)                                |
 | 보안      | `NOTION_API_KEY`는 서버 전용. `NEXT_PUBLIC_` 접두사 금지, Notion 모듈은 `import "server-only"`로 클라이언트 번들 유입 차단              |
 | 보안      | 공유 토큰은 128비트 이상 무작위 값(`crypto.randomBytes(16)`의 base64url, 22자). Notion 페이지 ID는 URL·HTML·PDF 어디에도 노출하지 않음  |
 | 보안      | `/q/*` 응답에 `Referrer-Policy: no-referrer`를 적용해 외부 링크 클릭 시 토큰이 Referer로 새지 않게 함                                   |
@@ -346,8 +346,10 @@ sequenceDiagram
   - `Cache-Control: private, no-store` (토큰 URL이 공유 캐시에 남지 않게)
 - **한글 폰트**: Pretendard(SIL OFL) 정적 TTF의 Regular·Bold 두 굵기를
   `src/assets/fonts/`에 두고 `Font.register`로 등록한다. 가변 폰트와 WOFF2는
-  react-pdf가 지원하지 않으므로 정적 TTF를 사용한다. 파일 크기 목표(1MB)를 위해
-  KS X 1001 완성형 2,350자 + 영문·숫자·기호로 **서브셋**한 TTF를 저장소에 포함한다.
+  react-pdf가 지원하지 않으므로 정적 TTF를 사용한다. **원본 TTF를 수정 없이** 저장소에
+  포함한다 (P1-1 스파이크 결정, 2026-12-20): react-pdf가 임베드 시 실제 사용한 글리프만
+  서브셋하므로 30품목 PDF가 약 24KB이고, KS X 1001 2,350자 서브셋은 `똠`·`뷁` 같은 음절이
+  빠져 레이아웃이 깨지는 것을 확인했다. OFL 원문은 `src/assets/fonts/OFL.txt`.
 - **한글 줄바꿈**: react-pdf의 기본 하이픈 처리가 한글 단어 중간에 하이픈을
   넣지 않도록 `Font.registerHyphenationCallback`을 지정하고, 긴 품목명이 셀
   안에서 줄바꿈되는지 FR-04 수용 기준으로 검증한다.
@@ -375,7 +377,7 @@ sequenceDiagram
 
 ```
 src/
-├── assets/fonts/                  # Pretendard 서브셋 TTF (웹·PDF 공용)
+├── assets/fonts/                  # Pretendard 원본 정적 TTF (PDF용)
 ├── components/quote/
 │   ├── quote-view.tsx             # 상세 화면 조립 (Server)
 │   ├── quote-header.tsx           # 견적번호·수신처·발행일·유효기간
@@ -598,7 +600,7 @@ PDF가 같은 `calcTotals()`를 써야 두 결과가 어긋나지 않는다.
 | Notion API 버전 변경 (2025-09 버전부터 DB 조회가 data source 기반으로 바뀜) | 높음 | 구현 시점의 `@notionhq/client` 버전과 API 버전을 고정하고, 조회 코드를 `notion/` 모듈 안에만 둠 |
 | 작성자가 Notion 속성 이름·타입을 바꿈                                       | 높음 | zod 검증 실패 시 Sentry에 필드명 기록, 속성 이름 상수를 한 파일(`mappers.ts`)에 모음            |
 | react-pdf 한글 줄바꿈·자간 품질 문제                                        | 중간 | M3 첫날 긴 한글 품목명으로 스파이크 테스트, 해결 안 되면 A안(print CSS) 비중 확대 검토          |
-| 폰트 파일 크기로 PDF·함수 용량 증가                                         | 중간 | 2,350자 서브셋, Regular·Bold 두 굵기만 사용                                                     |
+| 폰트 파일 크기로 PDF·함수 용량 증가                                         | 중간 | Regular·Bold 두 굵기만 사용, PDF에는 사용 글리프만 임베드 (P1-1에서 약 24KB 확인)               |
 | 링크 유출 (클라이언트가 사내외에 전달)                                      | 중간 | 토큰 삭제로 즉시 회수, 유효기간 설정 권장, Post-MVP로 PIN 검토                                  |
 | 캐시로 인해 수정 내용이 최대 5분 늦게 반영                                  | 낮음 | 흐름 C에 명시해 작성자에게 안내. 급하면 토큰 재발급                                             |
 | 서버리스 인스턴스별 메모리 캐시로 Notion 호출 증가                          | 낮음 | MVP 트래픽에서는 무시 가능. 지표 악화 시 `'use cache: remote'` 검토                             |

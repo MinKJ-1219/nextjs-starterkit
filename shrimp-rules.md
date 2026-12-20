@@ -32,7 +32,7 @@
 | `src/lib/logger.ts`       | 로깅                                                 | 유일하게 `console`을 직접 쓰는 파일                         |
 | `src/config/site.ts`      | `siteConfig` 단일 소스                               | 서비스명·설명·`issuer`                                      |
 | `src/hooks/`              | 클라이언트 훅                                        | —                                                           |
-| `src/assets/fonts/`       | Pretendard 서브셋 정적 TTF (예정)                    | 웹(`next/font/local`)·PDF 공용                              |
+| `src/assets/fonts/`       | Pretendard 원본 정적 TTF + `OFL.txt`                 | PDF용. 파일 수정(서브셋) 금지                               |
 | `scripts/issue-tokens.ts` | 토큰 발급 (저장소 루트, 예정)                        | `tsx`로 실행, 로컬 전용                                     |
 | `public/brand/logo.png`   | 공급자 로고                                          | 웹·PDF 같은 파일 사용                                       |
 
@@ -109,7 +109,7 @@
 ### 4.5 PDF
 
 - `@react-pdf/renderer`로 Route Handler에서 생성 (`serverExternalPackages` 설정 추가 불필요).
-- 폰트: Pretendard **정적 TTF** Regular·Bold 서브셋만. 가변 폰트·WOFF2 사용 금지.
+- 폰트: Pretendard **정적 원본 TTF** Regular·Bold만. 가변 폰트·WOFF2·직접 서브셋 금지 (react-pdf가 임베드 시 서브셋).
 - `Font.registerHyphenationCallback`으로 한글 하이픈 삽입 방지.
 - 표 머리글 `fixed`, 합계 블록 `wrap={false}`, 페이지 하단 `n / N`.
 - PDF는 항상 라이트 색상 (`pdf-theme.ts`).

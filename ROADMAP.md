@@ -48,7 +48,7 @@
 | Database      | Notion (`견적서` DB + `견적 품목` DB, Relation) via `@notionhq/client` v5 | 작성자가 이미 Notion을 사용. Number 타입 보장으로 금액 검증이 쉬움 (§8.1)    |
 | 데이터 검증   | zod v4                                                                    | Notion 응답을 평평한 `Quote` 타입으로 변환 후 검증 (FR-07)                   |
 | 캐싱          | `cacheComponents` + `'use cache'` + `cacheLife("quote")` + `cacheTag`     | Next.js 16 기본 모델, Post-MVP 웹훅 `revalidateTag` 확장이 쉬움 (§8.2)       |
-| PDF           | `@react-pdf/renderer` (서버 생성) + Pretendard 서브셋 TTF                 | 버튼 한 번에 동일한 파일, 서버리스에서 가벼움 (§8.4)                         |
+| PDF           | `@react-pdf/renderer` (서버 생성) + Pretendard 정적 TTF                   | 버튼 한 번에 동일한 파일, 서버리스에서 가벼움 (§8.4)                         |
 | 인증          | 없음 — 128비트 무작위 공유 토큰(22자 base64url)이 접근 권한 역할          | 로그인 없는 열람이 목표(G-2), 토큰 삭제로 회수 가능 (§8.3)                   |
 | 관측성        | `src/lib/logger.ts` + Sentry (`@sentry/nextjs`)                           | 기존 코드베이스. `logger.error` → Sentry 자동 전송                           |
 | 테스트        | (제안) Vitest — `lib/quote/*` 순수 함수 단위 테스트만                     | 금액·만료 경계는 회귀 위험이 커 자동 검증 가치가 높음. 현재 테스트 러너 없음 |
@@ -110,7 +110,7 @@ invoice/
     │   │   ├── loading.tsx            # P5-1  Skeleton (P2 우선순위)
     │   │   └── pdf/route.ts           # P3-5  PDF 응답
     │   └── error.tsx · global-error.tsx · not-found.tsx   # ✅
-    ├── assets/fonts/                  # P1-1/P3-1  Pretendard 서브셋 TTF
+    ├── assets/fonts/                  # P1-1/P3-1  Pretendard 원본 정적 TTF
     ├── components/
     │   ├── ui/                        # ✅ badge, button, card, separator, skeleton, table …
     │   └── quote/
@@ -241,7 +241,8 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
 **마일스톤**: 로컬에서 `npm run issue-tokens`로 발급한 토큰으로 `getQuoteByToken()`이 올바른 `Quote`를 반환하고, 금액·만료 경계 테스트가 모두 통과한다.
 
 - [ ] **[P1-1] 스파이크: react-pdf 한글 렌더링 PoC** `🚀 1차` `난이도: M` `예상: 0.5~1일`
-  - 설명: PRD는 M3 첫날로 잡았지만, 실패 시 설계(print CSS 비중 확대)가 바뀌므로 **앞당긴다** (제안). Pretendard 정적 TTF Regular·Bold를 KS X 1001 2,350자 + 영문·숫자·기호로 서브셋(예: `pyftsubset`)해 `src/assets/fonts/`에 저장하고, 임시 스크립트로 긴 한글 품목명 30행 PDF를 생성
+  - 설명: PRD는 M3 첫날로 잡았지만, 실패 시 설계(print CSS 비중 확대)가 바뀌므로 **앞당긴다** (제안). Pretendard 정적 TTF Regular·Bold를 `src/assets/fonts/`에 저장하고, 임시 스크립트로 긴 한글 품목명 30행 PDF를 생성
+  - 결과 (2026-12-20): ✅ 성공. KS X 1001 서브셋은 범위 밖 음절(똠·뷁 등)이 누락되며 레이아웃이 깨져 **원본 TTF 채택** (PDF 임베드 시 자동 서브셋, 30품목 약 24KB·약 0.2초). 기본 하이픈 처리는 띄어쓰기 없는 긴 한글 단어가 셀 밖으로 넘치고, 음절 분리만 하면 `퍼블-`처럼 하이픈이 붙으므로 한글 음절을 `{ string, hyphen: null }` 조각으로 반환하는 콜백 채택
   - 완료 조건: ① 생성된 PDF에서 한글이 깨지지 않고 ② 긴 품목명이 셀 안에서 단어 중간 하이픈 없이 줄바꿈되며 ③ 파일 크기 1MB 이하. 결과(성공/실패, 사용한 `registerHyphenationCallback` 방식)를 PR 설명에 기록
   - 의존성: 없음
 - [ ] **[P1-2] Notion DB 생성 및 샘플 데이터 입력** `🚀 1차` `난이도: S` `예상: 0.5일`
@@ -313,7 +314,7 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 완료 조건: FR-05 웹 수용 기준 충족(금액 텍스트 0건), 발행일 누락 샘플에서 일반 오류 화면 표시 + 화면에 필드명·스택 미노출
   - 의존성: P2-2
 - [ ] **[P2-7] Pretendard 웹 폰트 적용** `⏭ 2차` `난이도: S` `예상: 0.5일`
-  - 설명: P1-1의 서브셋 TTF를 `next/font/local`로 등록해 Geist(latin 전용)를 대체하거나 병행. `globals.css`의 `--font-sans` 토큰 갱신
+  - 설명: Pretendard를 `next/font/local`로 등록해 (원본 TTF는 굵기당 약 2.7MB이므로 웹용은 WOFF2 서브셋 별도 준비) Geist(latin 전용)를 대체하거나 병행. `globals.css`의 `--font-sans` 토큰 갱신
   - 완료 조건: 견적서 화면의 한글이 Pretendard로 렌더링(DevTools Computed font 확인), LCP 회귀 없음
   - 의존성: P1-1
 - [ ] **[P2-8] (Should) FR-12 승인 배지 · FR-13 비고·계좌 · FR-11 인쇄 스타일** `⏭ 2차` `난이도: M` `예상: 0.5~1일`
@@ -479,7 +480,7 @@ gantt
 | `cacheComponents` 환경에서 요청 시점 판정(`new Date()`)으로 프리렌더 실패        | 중간   | 높음        | 만료 판정을 캐시 밖 동적 경계에서 수행, 착수 전 `node_modules/next/dist/docs/` 캐싱 문서 확인 (P2-2) |
 | Asia/Seoul 만료 경계 오판 (Vercel 서버 TZ는 UTC)                                 | 높음   | 중간        | `now` 주입형 순수 함수 + 경계 테스트 (P1-6, P0-5)                                                    |
 | 카카오톡 인앱 브라우저에서 PDF 다운로드 차단                                     | 중간   | 높음        | P3-6에서 실측, 필요 시 "외부 브라우저로 열기" 안내 UI 추가 (Q7)                                      |
-| 폰트 파일이 Vercel 함수 번들에 포함되지 않음 / 함수 크기·콜드 스타트 증가        | 중간   | 중간        | 2,350자 서브셋 + 2굵기만, 프리뷰 배포로 조기 확인 (P3-1, P4-5)                                       |
+| 폰트 파일이 Vercel 함수 번들에 포함되지 않음 / 함수 크기·콜드 스타트 증가        | 중간   | 중간        | 2굵기만(약 5.4MB), `outputFileTracingIncludes`로 포함 보장, 프리뷰 배포로 조기 확인 (P3-1, P4-5)     |
 | 자동 테스트 부재로 금액 계산 회귀                                                | 높음   | 낮음        | (제안) Vitest로 `lib/quote/*` 단위 테스트 (P0-5)                                                     |
 | 링크 유출                                                                        | 중간   | 중간        | 토큰 삭제로 회수(흐름 D), 유효기간 설정 권장, PIN은 Post-MVP                                         |
 | 수정 내용이 최대 5분 늦게 반영                                                   | 낮음   | 높음        | 운영 가이드에 명시 (P4-7), 필요 시 웹훅(P5-4)                                                        |
