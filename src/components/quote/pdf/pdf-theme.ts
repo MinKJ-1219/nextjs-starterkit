@@ -1,7 +1,7 @@
 /**
  * PDF 전용 스타일 상수. PDF는 다크 모드와 무관하게 항상 라이트 색상을 씁니다 (FR-15).
  *
- * ⚠️ 토큰 변경 시 함께 수정: `src/app/globals.css`의 `:root`(라이트) 값을 hex로 옮긴 것입니다.
+ * 주의 — 토큰 변경 시 함께 수정: `src/app/globals.css`의 `:root`(라이트) 값을 hex로 옮긴 것입니다.
  * react-pdf는 oklch를 지원하지 않으므로 sRGB hex로 변환해 둡니다.
  */
 export const pdfColors = {

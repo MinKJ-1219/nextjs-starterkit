@@ -6,7 +6,13 @@ import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { MAX_QUOTE_ITEMS, quoteSchema, type Quote } from "@/lib/quote/schema";
 import { getDataSourceId, getNotionClient } from "./client";
-import { ITEM_PROPS, QUOTE_PROPS, mapItemPage, mapQuotePage } from "./mappers";
+import {
+  ITEM_PROPS,
+  QUOTE_PROPS,
+  mapItemPage,
+  mapQuotePage,
+  readShareToken,
+} from "./mappers";
 
 /** 로그에 남길 토큰 앞부분. 토큰 전체는 기록하지 않습니다 (shrimp-rules §4.1). */
 function tokenPrefix(token: string): string {
@@ -15,7 +21,9 @@ function tokenPrefix(token: string): string {
 
 /**
  * 공유 토큰으로 견적서를 조회합니다 (FR-01).
- * - 없으면 `null`을 반환하고 이 결과도 캐시되어, 무작위 토큰 대입이 Notion 호출로 이어지지 않습니다.
+ * - 없으면 `null`을 반환하고 이 결과도 캐시됩니다. 같은 토큰의 반복 요청만 막을 뿐, 매번 다른 토큰을
+ *   대입하면 매번 Notion을 호출하므로 rate limit 대응은 별도로 필요합니다 (ROADMAP §6).
+ * - 같은 토큰을 가진 견적서가 여러 건이면 다른 견적서가 노출되지 않도록 `null`(404)로 처리합니다.
  * - 공개 상태·만료 판정은 하지 않습니다. 현재 시각이 캐시에 고정되지 않도록 호출하는 쪽(요청 시점)에서 판정하세요.
  * - Notion 응답이 스키마와 맞지 않으면 누락 필드명을 `logger.error`로 남기고 에러를 던집니다 (FR-07).
  */
@@ -37,13 +45,18 @@ export async function getQuoteByToken(token: string): Promise<Quote | null> {
     filter: { property: QUOTE_PROPS.shareToken, rich_text: { equals: token } },
     page_size: 2,
   });
-  const pages = quoteResult.results.filter(isFullPage);
+  // Notion 텍스트 비교 방식(대소문자 등)에 기대지 않도록 앱에서 토큰을 한 번 더 정확히 비교한다.
+  const pages = quoteResult.results
+    .filter(isFullPage)
+    .filter((candidate) => readShareToken(candidate) === token);
   const page = pages[0];
   if (!page) return null;
   if (pages.length > 1) {
-    logger.warn("같은 공유 토큰을 가진 견적서가 여러 건입니다", {
+    // 견적서를 복제하면 토큰도 복사된다. 어느 쪽을 보여 줄지 정할 수 없으므로 404로 처리하고 알린다.
+    logger.error("같은 공유 토큰을 가진 견적서가 여러 건입니다", {
       token: tokenPrefix(token),
     });
+    return null;
   }
 
   const itemResult = await notion.dataSources.query({

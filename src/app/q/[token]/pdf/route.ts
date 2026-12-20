@@ -9,7 +9,8 @@ import { isExpired, isPublic, isValidShareToken } from "@/lib/quote/status";
 
 /** 모든 PDF 응답에 붙이는 헤더. 토큰 URL이 공유 캐시·검색엔진에 남지 않게 합니다 (FR-06). */
 const BASE_HEADERS = {
-  "X-Robots-Tag": "noindex",
+  // next.config.ts의 /q/* 헤더와 같은 값으로 맞춘다.
+  "X-Robots-Tag": "noindex, nofollow",
   "Cache-Control": "private, no-store",
 } as const;
 

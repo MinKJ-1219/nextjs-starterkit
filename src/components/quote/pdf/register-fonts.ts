@@ -31,7 +31,6 @@ let registered = false;
  */
 export function registerPdfFonts(): void {
   if (registered) return;
-  registered = true;
 
   Font.register({
     family: PDF_FONT_FAMILY,
@@ -48,4 +47,6 @@ export function registerPdfFonts(): void {
       hyphen: null,
     }));
   });
+  // 등록이 끝난 뒤에 표시해, 도중에 예외가 나면 다음 요청에서 다시 시도한다.
+  registered = true;
 }

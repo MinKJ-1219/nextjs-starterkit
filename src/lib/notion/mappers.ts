@@ -1,6 +1,8 @@
 import "server-only";
 import type { PageObjectResponse } from "@notionhq/client";
 
+import { toSeoulDate } from "@/lib/quote/status";
+
 /**
  * Notion 속성 이름 상수 — PRD §5와 1:1로 일치해야 합니다.
  * 속성 이름을 바꾸면 이 파일, `src/lib/quote/schema.ts`, PRD §5를 함께 수정하세요.
@@ -42,10 +44,16 @@ function readText(prop: PageProperty): string | undefined {
   return text === "" ? undefined : text;
 }
 
-/** Date 속성의 시작일만 "YYYY-MM-DD"로 읽습니다 (시간이 있으면 버림). */
+/**
+ * Date 속성의 시작일을 Asia/Seoul 기준 "YYYY-MM-DD"로 읽습니다.
+ * 시간이 포함된 값(예: UTC로 정규화된 "2026-11-14T15:30:00.000+00:00")은 서울 날짜로 바꿔 하루 밀리지 않게 합니다.
+ */
 function readDate(prop: PageProperty): string | undefined {
-  if (prop?.type !== "date") return undefined;
-  return prop.date?.start.slice(0, 10);
+  if (prop?.type !== "date" || !prop.date) return undefined;
+  const { start } = prop.date;
+  if (!start.includes("T")) return start;
+  const time = Date.parse(start);
+  return Number.isNaN(time) ? start : toSeoulDate(new Date(time));
 }
 
 /** Number 속성. 비어 있으면 undefined. */
@@ -58,6 +66,11 @@ function readNumber(prop: PageProperty): number | undefined {
 function readStatus(prop: PageProperty): string | undefined {
   if (prop?.type !== "status") return undefined;
   return prop.status?.name;
+}
+
+/** 견적서 페이지의 `공유 토큰` 값. 조회 결과를 요청 토큰과 다시 비교할 때 씁니다. */
+export function readShareToken(page: PageObjectResponse): string | undefined {
+  return readText(page.properties[QUOTE_PROPS.shareToken]);
 }
 
 /**
