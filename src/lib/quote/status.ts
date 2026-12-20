@@ -11,6 +11,14 @@ const SEOUL_OFFSET = "+09:00";
 /** 클라이언트에게 공개하는 상태. 그 외 상태는 존재하지 않는 토큰과 같은 404로 처리합니다 (FR-02). */
 const PUBLIC_STATUSES: ReadonlySet<QuoteStatus> = new Set<QuoteStatus>(["발송", "승인"]);
 
+/** 공유 토큰 형식: `crypto.randomBytes(16).toString("base64url")` = 22자 (FR-01). */
+const SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+
+/** 공유 토큰 형식이 맞는지 검사합니다. 틀리면 Notion을 호출하지 않고 바로 404로 처리합니다. */
+export function isValidShareToken(token: string): boolean {
+  return SHARE_TOKEN_PATTERN.test(token);
+}
+
 /** 견적서가 공개 상태(`발송`·`승인`)인지 판정합니다. */
 export function isPublic(status: QuoteStatus): boolean {
   return PUBLIC_STATUSES.has(status);
