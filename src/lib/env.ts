@@ -10,7 +10,10 @@ const serverEnvSchema = z.object({
   NOTION_API_KEY: z.string().min(1),
   NOTION_QUOTES_DB_ID: z.string().min(1),
   NOTION_ITEMS_DB_ID: z.string().min(1),
-  NEXT_PUBLIC_SITE_URL: z.httpUrl().transform((url) => url.replace(/\/+$/, "")),
+  // z.httpUrl()은 호스트에 점(도메인)을 요구해 http://localhost:3000을 거부하므로 프로토콜만 제한한다.
+  NEXT_PUBLIC_SITE_URL: z
+    .url({ protocol: /^https?$/ })
+    .transform((url) => url.replace(/\/+$/, "")),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
