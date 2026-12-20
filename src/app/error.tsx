@@ -27,9 +27,8 @@ export default function Error({
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
       <TriangleAlertIcon className="text-destructive size-10" />
       <h1 className="text-2xl font-semibold">문제가 발생했습니다</h1>
-      <p className="text-muted-foreground">
-        예기치 않은 오류가 발생했습니다. 다시 시도해도 계속되면 관리자에게 문의해 주세요.
-      </p>
+      {/* 원인(Notion 원본 메시지·누락 필드명)은 노출하지 않고 Sentry에서만 확인한다 (PRD §7.4) */}
+      <p className="text-muted-foreground">잠시 후 다시 시도해 주세요.</p>
       <Button onClick={() => reset()}>다시 시도</Button>
     </div>
   );
