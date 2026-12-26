@@ -15,6 +15,7 @@ Notion 데이터베이스에 견적서를 작성하면, 클라이언트는 공�
 | PDF        | `@react-pdf/renderer` (서버 생성)                                      |
 | 관측성     | Sentry + `src/lib/logger.ts`                                           |
 | 품질       | ESLint(`eslint-config-next`) + Prettier(`prettier-plugin-tailwindcss`) |
+| 테스트     | Vitest (`src/lib/quote/*` 순수 함수 단위 테스트)                       |
 
 ## 시작하기
 
@@ -35,10 +36,11 @@ npm run dev
 | `npm run start`        | 빌드 결과 실행                 |
 | `npm run lint`         | ESLint 검사                    |
 | `npm run typecheck`    | `tsc --noEmit`으로 타입만 검사 |
+| `npm run test`         | Vitest 단위 테스트 실행        |
 | `npm run format`       | Prettier로 전체 파일 포맷      |
 | `npm run format:check` | 포맷 여부만 검사 (CI용)        |
 
-커밋 전에는 `npm run typecheck && npm run lint && npm run format:check`를 통과해야 합니다.
+커밋 전에는 `npm run typecheck && npm run lint && npm run format:check && npm run test`를 통과해야 합니다.
 
 ## 디렉터리 구조
 

@@ -143,7 +143,7 @@
 1. Next.js API를 쓰기 전 `node_modules/next/dist/docs/`의 해당 문서를 확인한다.
 2. PRD 해당 절(FR-ID, §6.x)을 읽고 수용 기준을 확인한다.
 3. 구현한다.
-4. `npm run typecheck && npm run lint && npm run format:check` 실행 (테스트 러너 없음).
+4. `npm run typecheck && npm run lint && npm run format:check && npm run test` 실행.
 5. 기능 추가·로직 변경이면 `code-reviewer` 서브에이전트로 리뷰한다 (오타 수정은 생략 가능).
 6. §5 동기화 표에 해당하는 파일을 갱신한다.
 

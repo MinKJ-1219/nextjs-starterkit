@@ -34,9 +34,10 @@ tools: Read, Grep, Glob, Bash(git diff:*), Bash(git log:*), Bash(git show:*), Ba
 - `package.json`의 Next.js는 `^16.2.12`로 학습 데이터에 없는 버전이다. App Router
   API나 파일 컨벤션이 익숙한 것과 다를 수 있다는 점을 감안하고, 확신이 없으면
   `node_modules/next/dist/docs/`의 실제 문서와 대조했는지 확인한다.
-- 테스트 러너가 없는 프로젝트다 (`npm run test` 없음). 커밋 전 확인은
-  `typecheck` + `lint` + `format:check`로 대체되므로, 이 셋으로 잡히지 않는
-  런타임/로직 버그에 특히 집중한다.
+- 단위 테스트(Vitest, `npm run test`)는 `src/lib/quote/*`의 순수 함수만 다룬다.
+  커밋 전 확인은 `typecheck` + `lint` + `format:check` + `test`이며, 컴포넌트·Route
+  Handler·Notion 연동은 테스트가 없으므로 그쪽 런타임/로직 버그에 특히 집중한다.
+  `src/lib/quote/`의 로직을 바꾸면서 `*.test.ts`를 갱신하지 않았으면 지적한다.
 
 ## 리뷰 관점
 
