@@ -3,7 +3,7 @@ import { connection } from "next/server";
 
 import { renderQuotePdf } from "@/components/quote/pdf/quote-pdf";
 import { logger } from "@/lib/logger";
-import { getQuoteByToken, tokenPrefix } from "@/lib/notion/quotes";
+import { QuoteLoadError, getQuoteByToken, tokenPrefix } from "@/lib/notion/quotes";
 import type { Quote } from "@/lib/quote/schema";
 import { isExpired, isPublic, isValidShareToken } from "@/lib/quote/status";
 
@@ -54,8 +54,15 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/q/[token]/p
   let quote: Quote | null;
   try {
     quote = await getQuoteByToken(token);
-  } catch {
-    // Notion 장애·데이터 검증 실패. getQuoteByToken이 원인을 logger.error(→ Sentry)로 이미 기록했다.
+  } catch (error) {
+    // Notion 장애·데이터 검증 실패(QuoteLoadError)는 getQuoteByToken이 이미 기록했다.
+    // 그 밖의 예외(환경변수 누락 등)는 여기서 잡으면 onRequestError에 닿지 않으므로 직접 기록한다.
+    if (!(error instanceof QuoteLoadError)) {
+      logger.error("견적서 조회 실패", {
+        token: tokenPrefix(token),
+        error: error instanceof Error ? error.name : "unknown",
+      });
+    }
     return textResponse(500, SERVER_ERROR_MESSAGE);
   }
   if (!quote || !isPublic(quote.status)) {

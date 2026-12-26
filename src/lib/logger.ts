@@ -14,7 +14,7 @@ const levelWeight: Record<LogLevel, number> = {
 
 /** 문자열이 유효한 로그 레벨인지 확인합니다. */
 function isLogLevel(value: string | undefined): value is LogLevel {
-  return value !== undefined && value in levelWeight;
+  return value !== undefined && Object.hasOwn(levelWeight, value);
 }
 
 /**

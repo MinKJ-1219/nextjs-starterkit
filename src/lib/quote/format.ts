@@ -57,9 +57,8 @@ export function formatKrwInWords(amount: number): string {
     const chunk = rest % 10_000;
     rest = Math.floor(rest / 10_000);
     if (chunk === 0) continue;
-    // 네 자리 묶음이 정확히 1이면 "일만"처럼 "일"을 붙인다 (천 단위의 "일" 생략 규칙과 구분).
-    const chunkText = chunk === 1 && group > 0 ? "일" : readFourDigits(chunk);
-    words = chunkText + LARGE_UNITS[group] + words;
+    // 묶음이 1이면 readFourDigits가 일의 자리 "일"을 돌려주므로 "일만"·"일억"이 된다.
+    words = readFourDigits(chunk) + LARGE_UNITS[group] + words;
   }
   return `일금 ${words}원정`;
 }

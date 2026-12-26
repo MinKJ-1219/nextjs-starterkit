@@ -20,6 +20,14 @@ export function tokenPrefix(token: string): string {
 }
 
 /**
+ * `getQuoteByToken`이 원인을 이미 `logger.error`로 기록한 뒤 던지는 에러.
+ * 호출하는 쪽은 이 에러면 다시 기록하지 않고, 그 밖의 예외(환경변수 누락 등)만 기록한다.
+ */
+export class QuoteLoadError extends Error {
+  override name = "QuoteLoadError";
+}
+
+/**
  * Notion 호출 실패를 기록하고, 원본 메시지를 담지 않은 에러로 바꿔 던집니다 (P4-1).
  * Notion 에러 메시지에는 DB·페이지 ID가 들어갈 수 있으므로 코드·HTTP 상태만 남깁니다.
  */
@@ -28,7 +36,7 @@ function notionFailure(token: string, step: string, error: unknown): Error {
     ? { code: error.code, status: "status" in error ? error.status : undefined }
     : { code: error instanceof Error ? error.name : "unknown" };
   logger.error("Notion 조회 실패", { token: tokenPrefix(token), step, ...detail });
-  return new Error(`Notion 조회 실패 (${step}: ${detail.code})`);
+  return new QuoteLoadError(`Notion 조회 실패 (${step}: ${detail.code})`);
 }
 
 /**
@@ -103,7 +111,7 @@ export async function getQuoteByToken(token: string): Promise<Quote | null> {
       : [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
     logger.error("견적서 데이터 검증 실패", { token: tokenPrefix(token), fields });
     // 클라이언트에는 error.tsx의 일반 문구만 노출되며, 이 메시지에도 Notion 원본 값은 담지 않는다.
-    throw new Error(`견적서 데이터 검증 실패: ${fields.join(", ")}`);
+    throw new QuoteLoadError(`견적서 데이터 검증 실패: ${fields.join(", ")}`);
   }
   return parsed.data;
 }

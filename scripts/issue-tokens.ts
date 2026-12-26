@@ -8,6 +8,7 @@
  *   Vercel에 등록한 키는 읽기 전용이어도 된다.
  *
  * 실행: `npm run issue-tokens` (미리보기만: `npm run issue-tokens -- --dry-run`)
+ * `NEXT_PUBLIC_SITE_URL`이 localhost면 발급을 멈춘다 (로컬 테스트는 `-- --allow-localhost`).
  * `--conditions=react-server`로 실행해 `server-only` 모듈(Notion 클라이언트·속성 상수)을 앱과 공유한다.
  */
 import { randomBytes } from "node:crypto";
@@ -80,8 +81,21 @@ async function findIssuableQuotes(dataSourceId: string): Promise<PageObjectRespo
   return pages.filter((page) => readShareToken(page) === undefined);
 }
 
-/** 견적서 페이지의 `공유 토큰` 속성에 토큰을 저장하고, 저장된 값을 다시 읽어 확인한다. */
+/** 공유 URL의 호스트가 로컬 주소인지 확인한다. 이런 URL을 클라이언트에게 보내면 열리지 않는다. */
+function isLocalSiteUrl(siteUrl: string): boolean {
+  const { hostname } = new URL(siteUrl);
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+}
+
+/**
+ * 견적서 페이지의 `공유 토큰` 속성에 토큰을 저장하고, 저장된 값을 다시 읽어 확인한다.
+ * 조회와 저장 사이에 누군가 토큰을 넣었을 수 있으므로 저장 직전에 한 번 더 비어 있는지 확인한다.
+ */
 async function saveShareToken(page: PageObjectResponse, token: string): Promise<void> {
+  const latest = await getNotionClient().pages.retrieve({ page_id: page.id });
+  if (!isFullPage(latest) || readShareToken(latest) !== undefined) {
+    throw new Error("그사이 공유 토큰이 채워져 건너뜁니다.");
+  }
   const updated = await getNotionClient().pages.update({
     page_id: page.id,
     properties: {
@@ -96,7 +110,17 @@ async function saveShareToken(page: PageObjectResponse, token: string): Promise<
 /** 진입점. 발급 결과를 출력하고, 하나라도 실패하면 종료 코드 1로 끝난다. */
 async function main(): Promise<void> {
   const dryRun = process.argv.includes("--dry-run");
+  const allowLocalhost = process.argv.includes("--allow-localhost");
   const env = getServerEnv();
+  if (!dryRun && !allowLocalhost && isLocalSiteUrl(env.NEXT_PUBLIC_SITE_URL)) {
+    // 발급한 URL을 그대로 클라이언트에게 보내므로, 로컬 주소면 저장하기 전에 멈춘다.
+    printError(
+      `NEXT_PUBLIC_SITE_URL이 로컬 주소입니다 (${env.NEXT_PUBLIC_SITE_URL}). .env.local을 배포 도메인으로 바꾸거나,` +
+        " 로컬 테스트라면 --allow-localhost를 붙여 실행하세요."
+    );
+    process.exitCode = 1;
+    return;
+  }
   const dataSourceId = await getDataSourceId(env.NOTION_QUOTES_DB_ID);
   const targets = await findIssuableQuotes(dataSourceId);
 

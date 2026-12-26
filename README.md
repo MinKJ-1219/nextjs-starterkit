@@ -113,6 +113,8 @@ npm run issue-tokens                # 발급
 - 대상: `상태 = 발송`이고 `공유 토큰`이 비어 있는 견적서. 이미 토큰이 있는 견적서는 건드리지 않습니다.
 - 토큰은 `crypto.randomBytes(16)`의 base64url(22자)이며, 발급 후 각 견적서의 공유 URL을 출력합니다.
 - 대상이 없으면 "발급 대상이 없습니다"를 출력하고 끝납니다.
+- `.env.local`의 `NEXT_PUBLIC_SITE_URL`이 `localhost`면 클라이언트가 열 수 없는 URL이 나오므로 발급하지
+  않고 멈춥니다. 로컬 테스트용으로는 `npm run issue-tokens -- --allow-localhost`.
 - `.env.local`을 읽으므로 이 파일의 키에 "콘텐츠 업데이트" 권한이 있어야 합니다.
   배포된 앱에는 Notion에 쓰는 경로가 없습니다 (의도된 설계, PRD §6.6).
 
@@ -147,6 +149,8 @@ npm run issue-tokens                # 발급
   이 로그가 남습니다.
 - Vercel 대시보드 → 프로젝트 → **Logs**에서 `quote.view`·`quote.download`로 검색해 셉니다.
   다운로드율 = `quote.download`(`result: 'ok'`) 수 ÷ `quote.view`(`expired: false`) 수.
+- 메신저(카카오톡·슬랙 등)의 링크 미리보기 봇이 페이지를 열어도 `quote.view`로 기록되므로,
+  다운로드율은 실제보다 약간 낮게 나옵니다.
 - Vercel 로그는 플랜별 보관 기간이 짧으므로, 주기적으로 내보내 두거나 필요하면 Log Drain을
   연결하세요.
 - 오류(`[ERROR]`)는 `NEXT_PUBLIC_SENTRY_DSN`이 설정돼 있으면 Sentry로도 전송됩니다.
