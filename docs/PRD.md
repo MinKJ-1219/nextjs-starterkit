@@ -418,6 +418,7 @@ src/
 | `NOTION_ITEMS_DB_ID`                    | 서버 전용 | `견적 품목` DB ID                              |
 | `NEXT_PUBLIC_SITE_URL`                  | 공개      | 발급 스크립트가 공유 URL을 만들 때 쓰는 도메인 |
 | `NEXT_PUBLIC_SENTRY_DSN` 외 Sentry 변수 | 기존      | 변경 없음                                      |
+| `LOG_LEVEL` (선택, P4-2)                | 서버 전용 | 로그 출력 기준. 프로덕션 KPI 로그는 `info`     |
 
 Notion Integration에는 **읽기 권한**과, 발급 스크립트용 **콘텐츠 업데이트 권한**만
 부여하고 두 DB에만 연결한다.

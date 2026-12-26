@@ -1,5 +1,5 @@
 import "server-only";
-import { isFullPage } from "@notionhq/client";
+import { isFullPage, isNotionClientError } from "@notionhq/client";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { getServerEnv } from "@/lib/env";
@@ -15,8 +15,20 @@ import {
 } from "./mappers";
 
 /** 로그에 남길 토큰 앞부분. 토큰 전체는 기록하지 않습니다 (shrimp-rules §4.1). */
-function tokenPrefix(token: string): string {
+export function tokenPrefix(token: string): string {
   return token.slice(0, 6);
+}
+
+/**
+ * Notion 호출 실패를 기록하고, 원본 메시지를 담지 않은 에러로 바꿔 던집니다 (P4-1).
+ * Notion 에러 메시지에는 DB·페이지 ID가 들어갈 수 있으므로 코드·HTTP 상태만 남깁니다.
+ */
+function notionFailure(token: string, step: string, error: unknown): Error {
+  const detail = isNotionClientError(error)
+    ? { code: error.code, status: "status" in error ? error.status : undefined }
+    : { code: error instanceof Error ? error.name : "unknown" };
+  logger.error("Notion 조회 실패", { token: tokenPrefix(token), step, ...detail });
+  return new Error(`Notion 조회 실패 (${step}: ${detail.code})`);
 }
 
 /**
@@ -37,14 +49,20 @@ export async function getQuoteByToken(token: string): Promise<Quote | null> {
   const [quotesDataSourceId, itemsDataSourceId] = await Promise.all([
     getDataSourceId(env.NOTION_QUOTES_DB_ID),
     getDataSourceId(env.NOTION_ITEMS_DB_ID),
-  ]);
+  ]).catch((error: unknown) => {
+    throw notionFailure(token, "data-source", error);
+  });
 
   logger.debug("Notion 견적서 조회", { token: tokenPrefix(token) });
-  const quoteResult = await notion.dataSources.query({
-    data_source_id: quotesDataSourceId,
-    filter: { property: QUOTE_PROPS.shareToken, rich_text: { equals: token } },
-    page_size: 2,
-  });
+  const quoteResult = await notion.dataSources
+    .query({
+      data_source_id: quotesDataSourceId,
+      filter: { property: QUOTE_PROPS.shareToken, rich_text: { equals: token } },
+      page_size: 2,
+    })
+    .catch((error: unknown) => {
+      throw notionFailure(token, "quote", error);
+    });
   // Notion 텍스트 비교 방식(대소문자 등)에 기대지 않도록 앱에서 토큰을 한 번 더 정확히 비교한다.
   const pages = quoteResult.results
     .filter(isFullPage)
@@ -59,16 +77,20 @@ export async function getQuoteByToken(token: string): Promise<Quote | null> {
     return null;
   }
 
-  const itemResult = await notion.dataSources.query({
-    data_source_id: itemsDataSourceId,
-    filter: { property: ITEM_PROPS.quote, relation: { contains: page.id } },
-    // 순서 오름차순, 순서가 비어 있으면 생성 시각 순 (PRD §5.2)
-    sorts: [
-      { property: ITEM_PROPS.order, direction: "ascending" },
-      { timestamp: "created_time", direction: "ascending" },
-    ],
-    page_size: MAX_QUOTE_ITEMS,
-  });
+  const itemResult = await notion.dataSources
+    .query({
+      data_source_id: itemsDataSourceId,
+      filter: { property: ITEM_PROPS.quote, relation: { contains: page.id } },
+      // 순서 오름차순, 순서가 비어 있으면 생성 시각 순 (PRD §5.2)
+      sorts: [
+        { property: ITEM_PROPS.order, direction: "ascending" },
+        { timestamp: "created_time", direction: "ascending" },
+      ],
+      page_size: MAX_QUOTE_ITEMS,
+    })
+    .catch((error: unknown) => {
+      throw notionFailure(token, "items", error);
+    });
 
   const draft = {
     ...mapQuotePage(page),

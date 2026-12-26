@@ -12,8 +12,23 @@ const levelWeight: Record<LogLevel, number> = {
   error: 3,
 };
 
-/** 프로덕션에서는 warn 이상만, 개발 환경에서는 debug부터 모두 출력합니다. */
-const minLevel: LogLevel = process.env.NODE_ENV === "production" ? "warn" : "debug";
+/** 문자열이 유효한 로그 레벨인지 확인합니다. */
+function isLogLevel(value: string | undefined): value is LogLevel {
+  return value !== undefined && value in levelWeight;
+}
+
+/**
+ * 출력 기준 레벨. 기본은 프로덕션 warn, 개발 debug이며 서버 환경변수 `LOG_LEVEL`로 바꿀 수 있습니다.
+ * 프로덕션에서 열람·다운로드 KPI 로그(`quote.view`·`quote.download`)를 남기려면 `LOG_LEVEL=info`로 설정합니다 (P4-2).
+ * logger는 클라이언트(error.tsx)에서도 쓰므로 server-only인 `env.ts`가 아니라 여기서 직접 검증합니다.
+ * 브라우저 번들에는 `LOG_LEVEL`이 없어 기본값이 적용됩니다.
+ */
+const envLevel = process.env.LOG_LEVEL;
+const minLevel: LogLevel = isLogLevel(envLevel)
+  ? envLevel
+  : process.env.NODE_ENV === "production"
+    ? "warn"
+    : "debug";
 
 /** 지정한 레벨이 현재 출력 기준(minLevel) 이상인지 판단합니다. */
 function shouldLog(level: LogLevel): boolean {
