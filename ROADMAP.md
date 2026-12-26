@@ -1,24 +1,24 @@
 # 🗺️ 견적서 웹 뷰어 (invoice-viewer) 개발 로드맵
 
-> 최종 수정일: 2026-12-20 (1차 출시 범위 추가, [§4.0](#40--1차-출시-mvp-slice--2026-12-20-결정) 참고) · 기준 문서: [`docs/PRD.md`](docs/PRD.md) (v0.1 초안, 2026-11-15)
+> 최종 수정일: 2026-12-26 (2차 개발 진행, §4 각 Task의 결과 줄 참고) · 이전: 2026-12-20 1차 출시 범위 추가 ([§4.0](#40--1차-출시-mvp-slice--2026-12-20-결정)) · 기준 문서: [`docs/PRD.md`](docs/PRD.md) (v0.1 초안, 2026-11-15)
 >
 > 이 문서는 PRD §9 마일스톤(M0~M4)을 실행 가능한 Task 단위로 분해한 것이다.
 > 요구사항·설계의 단일 소스는 여전히 PRD이며, PRD에 없는 내용을 이 문서에서 제안할 때는 `(제안)`으로 표시한다.
 > Task ID(`P1-3` 등)는 커밋 메시지·이슈에서 참조한다. 예: `feat: 금액 계산 함수 구현 (P1-5)`
 
-## 0. 현재 상태 요약 (2026-12-20 기준)
+## 0. 현재 상태 요약 (2026-12-26 기준)
 
-| 구분                        | 상태                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| M0. 정리와 기반             | ✅ 완료 — 데모 제거, `(site)` 라우트 그룹, `siteConfig.issuer`(placeholder), `cacheComponents` + `quote` 캐시 프로필, 의존성 설치, `table` |
-| M1. Notion 연동             | 🟡 1차 완료 — Notion DB·샘플 6건, `lib/notion/*`·`lib/quote/*` 구현. 남은 것: `scripts/issue-tokens.ts`(P1-9)·문서화(P1-10)                |
-| M2. 웹 화면                 | 🟡 1차 완료 — `/q/[token]` 상세·만료·404·반응형. 남은 것: Pretendard 웹 폰트(P2-7)·승인/비고/인쇄(P2-8)·검증(P2-9)                         |
-| M3. PDF                     | 🟡 1차 완료 — 폰트·`QuotePdf`·`/q/[token]/pdf`(410/404). 남은 것: 한글 금액·비고·계좌(P3-4), 브라우저·인앱 검증(P3-6)                      |
-| M4. 마무리와 배포           | 🟢 1차 완료 (2026-12-20) — P4-3·P4-4·P4-5. 2차(P4-1·P4-2·P4-6·P4-7) 대기                                                                   |
-| 테스트 러너 / CI            | ⬜ 없음 — `npm run test`·GitHub Actions 미구성 (PRD 명시 사항 아님)                                                                        |
-| 출시 계획                   | 🚀 1차(MVP Slice, 21개) → 2차로 나눠 출시. 범위는 §4.0 참고                                                                                |
-| `npm run issue-tokens` 명령 | ⬜ `package.json`에 미등록                                                                                                                 |
-| 로고 파일                   | ⬜ 없음 — 1차는 `siteConfig.issuer.logoPath = null`로 로고 영역 생략 (P0-4에서 파일 추가 후 경로 지정)                                     |
+| 구분                        | 상태                                                                                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| M0. 정리와 기반             | ✅ 완료 — 2차: Vitest(P0-5)·CI(P0-6) 완료. P0-4 실제 공급자 정보·로고만 보류                                                  |
+| M1. Notion 연동             | 🟢 거의 완료 — `issue-tokens`(P1-9) 구현·README(P1-10) 완료. 남은 것: 토큰 없는 견적서로 FR-09 실데이터 검증                  |
+| M2. 웹 화면                 | 🟢 거의 완료 — Pretendard(P2-7)·승인/비고/인쇄(P2-8) 완료. 남은 것: 실제 기기 반응형·접근성 검증(P2-9)                        |
+| M3. PDF                     | 🟢 거의 완료 — 한글 금액·비고·계좌(P3-4) 완료. 남은 것: 브라우저·인앱 다운로드 검증(P3-6)                                     |
+| M4. 마무리와 배포           | 🟡 2차 진행 — 로깅(P4-1 코드·P4-2) 완료, 운영 문서 작성. 남은 것: Sentry DSN 확인, 성능 측정(P4-6), 2차 배포, 시범 발송(P4-7) |
+| 테스트 러너 / CI            | ✅ Vitest(`npm run test`, 28개) + GitHub Actions(`.github/workflows/ci.yml`)                                                  |
+| 출시 계획                   | 🚀 1차(MVP Slice, 21개) → 2차로 나눠 출시. 범위는 §4.0 참고                                                                   |
+| `npm run issue-tokens` 명령 | ✅ `package.json` 등록 (`tsx --env-file=.env.local --conditions=react-server`)                                                |
+| 로고 파일                   | ⬜ 없음 — 1차는 `siteConfig.issuer.logoPath = null`로 로고 영역 생략 (P0-4에서 파일 추가 후 경로 지정)                        |
 
 ## 1. 프로젝트 개요
 
@@ -210,6 +210,7 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
 | P4-4        | code-reviewer 리뷰 반영: Notion `rich_text.equals`가 **대소문자를 구분하지 않음**을 실측 → 앱에서 토큰을 `===`로 재비교. 같은 토큰 다중 견적서는 404 + `logger.error`, 시간 포함 날짜는 서울 날짜로 변환                                                                                                                                                                                                                                                                                                                      |
 | 알려진 이슈 | 공개 견적서 토큰의 대소문자 변형을 인스턴스에서 **처음** 요청하면 드물게 HTTP 200(화면은 404 문구 + noindex, 데이터 노출 없음)이 나오고 서버 로그에 React `resumable slots` 오류가 남음. 재현 4회 후 재현되지 않음 → 2차 P2-9에서 추적                                                                                                                                                                                                                                                                                        |
 | P4-5        | Vercel CLI 수동 배포(`kjm-in/invoice_project`). 작업 폴더가 아닌 `git archive HEAD`로 꺼낸 커밋 내용만 업로드. 환경변수 4종 × Production·Preview 등록(`NOTION_API_KEY`는 사용자가 Secret으로 직접 입력). 프리뷰(`vercel curl`)·프로덕션(`https://invoiceproject-red.vercel.app`)에서 로컬 회귀와 동일 결과(웹 200/200/404/200/200/500, PDF 200/410/404/200/200/500, 대소문자 변형 404), PDF에 Pretendard 서브셋 임베드, 정적 JS에 키·DB ID 0건. 웹 warm 약 0.3s, PDF 약 1.35s(함수 리전 iad1 — 리전 조정은 2차 P4-6에서 검토) |
+| 2차 리뷰    | (2026-12-26) code-reviewer 지적 반영: PDF 라우트의 Notion 밖 예외(환경변수 누락 등) 기록, `issue-tokens`의 localhost URL 발급 차단(`--allow-localhost`)·저장 직전 재확인, `LOG_LEVEL` 프로토타입 키 방어. **미해결**: 웹 경로에서 Notion 장애 1건이 Sentry 이벤트 2건(logger.error + onRequestError)이 됨, `quote.view`에 메신저 미리보기 봇 포함 (README에 명시)                                                                                                                                                             |
 | 주의        | 프로젝트가 GitHub(`main`)와 연결되어 있어 `main`에 푸시하면 자동 배포가 이 버전을 덮어씀. `feat/release-1`을 `main`에 병합하기 전에는 `main`에 푸시하지 않는다                                                                                                                                                                                                                                                                                                                                                                |
 | 기타        | `env.ts`의 `z.httpUrl()`이 `http://localhost:3000`을 거부하던 M0 버그 수정. 개발용 Integration(`API_Test`)은 다른 개인 페이지에도 접근 가능 → **P4-5 전에 두 DB에만 연결된 읽기 전용 Integration을 새로 발급** 필요                                                                                                                                                                                                                                                                                                           |
 
@@ -240,14 +241,16 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: `siteConfig.issuer`의 placeholder를 실제 사업자 정보로 교체하고 `public/brand/logo.png`(PNG, 배경 투명 권장) 추가
   - 완료 조건: `issuer`에 "상호명"·"000-00-00000" 같은 placeholder 문자열이 남아 있지 않고, `/brand/logo.png`가 200 응답
   - 의존성: 없음 (실제 정보는 Open Question Q3 확인 후. 막히면 Phase 4 전까지 미뤄도 됨)
-- [ ] **[P0-5] (제안) Vitest 도입 및 `npm run test` 스크립트 추가** `⏭ 2차` `난이도: S` `예상: 0.5일`
+- [x] **[P0-5] (제안) Vitest 도입 및 `npm run test` 스크립트 추가** `⏭ 2차` `난이도: S` `예상: 0.5일`
   - 설명: `vitest`를 devDependency로 추가, `@/` 경로 별칭 설정. 대상은 `src/lib/quote/*` 순수 함수로 한정 (컴포넌트·E2E 테스트는 범위 외)
   - 완료 조건: 샘플 테스트 1개가 `npm run test`로 통과, `CLAUDE.md`·`README.md` 명령어 표에 `test` 추가
   - 의존성: 없음 (Open Question Q8에서 거부되면 P1-5·P1-6의 수동 검증으로 대체)
-- [ ] **[P0-6] (제안) GitHub Actions CI 구성** `⏭ 2차` `난이도: S` `예상: 0.5일`
+  - 결과 (2026-12-26): ✅ Vitest 4.1 도입(5.x는 `@types/node@22+` 요구로 보류). `calc`·`status`·`format` 테스트 28개 통과
+- [x] **[P0-6] (제안) GitHub Actions CI 구성** `⏭ 2차` `난이도: S` `예상: 0.5일`
   - 설명: PR·`main` push 시 `npm ci` → `typecheck` → `lint` → `format:check` → (`test`) 실행
   - 완료 조건: 의도적으로 포맷을 깨뜨린 PR에서 CI가 실패하고, 수정 후 통과
   - 의존성: P0-5 (선택)
+  - 결과 (2026-12-26): ✅ `.github/workflows/ci.yml` — typecheck·lint·format:check·test·build (Node 22). 첫 GitHub 실행과 '포맷을 깨뜨린 PR 실패' 확인은 브랜치 푸시 후
 
 ---
 
@@ -293,10 +296,12 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: `상태 = 발송` AND `공유 토큰 비어 있음` 조회 → `crypto.randomBytes(16).toString("base64url")` 저장 → `${NEXT_PUBLIC_SITE_URL}/q/<token>` 출력. `tsx`로 실행, `.env.local` 로딩 방식 확정(Node `--env-file` 등). 출력은 `logger` 대신 스크립트 전용 출력 허용 여부를 ESLint 규칙과 맞춘다
   - 완료 조건: FR-09 수용 기준 — 토큰 없는 `발송` 2건 + 토큰 있는 1건에서 실행 시 2건에만 22자 토큰 저장, URL 2개 출력, 기존 토큰 불변. 재실행 시 대상 0건 안내
   - 의존성: P1-3, P1-7
-- [ ] **[P1-10] Phase 1 문서화** `⏭ 2차` `난이도: S` `예상: 0.5일 미만`
+  - 결과 (2026-12-26): 🟡 구현 완료 — `--dry-run`, 페이지네이션, 기존 토큰 이중 확인·저장 후 재조회. `--conditions=react-server`로 앱의 server-only 모듈 재사용. 샘플 6건 모두 토큰이 있어 대상 0건 안내까지 확인, **토큰 없는 `발송` 견적서로 FR-09 실데이터 검증은 대기**
+- [x] **[P1-10] Phase 1 문서화** `⏭ 2차` `난이도: S` `예상: 0.5일 미만`
   - 설명: `README.md`에 Notion DB 구성 절차·Integration 권한·`issue-tokens` 사용법 추가, 진행 상황 체크
   - 완료 조건: 새 개발자가 README만 보고 샘플 DB를 만들어 토큰을 발급할 수 있음
   - 의존성: P1-9
+  - 결과 (2026-12-26): ✅ README에 Notion DB 속성 표·Integration 권한 분리(로컬 쓰기 / 배포 읽기 전용)·`issue-tokens` 사용법 추가
 
 ---
 
@@ -329,14 +334,16 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: "유효기간이 지난 견적서입니다", 견적번호·유효기간만 표시(금액 숨김), 작성자 연락처 + `mailto:` 재발행 요청 버튼. 루트 `error.tsx` 문구를 "잠시 후 다시 시도해 주세요"로 통일, Notion 원본 메시지 비노출
   - 완료 조건: FR-05 웹 수용 기준 충족(금액 텍스트 0건), 발행일 누락 샘플에서 일반 오류 화면 표시 + 화면에 필드명·스택 미노출
   - 의존성: P2-2
-- [ ] **[P2-7] Pretendard 웹 폰트 적용** `⏭ 2차` `난이도: S` `예상: 0.5일`
+- [x] **[P2-7] Pretendard 웹 폰트 적용** `⏭ 2차` `난이도: S` `예상: 0.5일`
   - 설명: Pretendard를 `next/font/local`로 등록해 (원본 TTF는 굵기당 약 2.7MB이므로 웹용은 WOFF2 서브셋 별도 준비) Geist(latin 전용)를 대체하거나 병행. `globals.css`의 `--font-sans` 토큰 갱신
   - 완료 조건: 견적서 화면의 한글이 Pretendard로 렌더링(DevTools Computed font 확인), LCP 회귀 없음
   - 의존성: P1-1
-- [ ] **[P2-8] (Should) FR-12 승인 배지 · FR-13 비고·계좌 · FR-11 인쇄 스타일** `⏭ 2차` `난이도: M` `예상: 0.5~1일`
+  - 결과 (2026-12-26): ✅ 원본 TTF에서 KS X 1001 2,350자 WOFF2 서브셋(굵기당 약 175KB, `src/app/fonts/`) 생성 → `next/font/local`, `Link` 헤더 프리로드 확인. 서브셋 밖 음절은 시스템 한글 폰트로 대체. LCP 측정은 P4-6에서
+- [x] **[P2-8] (Should) FR-12 승인 배지 · FR-13 비고·계좌 · FR-11 인쇄 스타일** `⏭ 2차` `난이도: M` `예상: 0.5~1일`
   - 설명: `승인` 상태 시 상단 "승인됨" 배지, 하단 비고·입금 계좌 카드, `print:hidden`으로 버튼·하단 바 숨기고 A4 기준 print CSS
   - 완료 조건: 승인 샘플에서 배지 표시(색상 외 텍스트로도 구분), 비고 없는 견적서는 비고 영역 미표시, Chrome 인쇄 미리보기에서 버튼이 보이지 않고 A4 폭에 맞음
   - 의존성: P2-3
+  - 결과 (2026-12-26): ✅ 승인 배지(아이콘+텍스트), `QuoteRemarks` 카드, `print:hidden`·인쇄 시 표 고정·@page A4. 다크 모드를 `@media screen` 전용으로 바꿔 다크에서 인쇄해도 라이트 출력 (헤드리스 Chrome 인쇄로 확인)
 - [ ] **[P2-9] 반응형·접근성 검증** `⏭ 2차` `난이도: S` `예상: 0.5일`
   - 설명: 375 / 768 / 1280px 수동 검증, Lighthouse 접근성 검사, 본문 명도 대비 4.5:1 확인
   - 완료 조건: 3개 폭 스크린샷을 PR에 첨부, Lighthouse 접근성 점수 90 이상(제안), FR-08 수용 기준 충족
@@ -361,10 +368,11 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: 표 머리글 `fixed`로 매 페이지 반복, 합계 블록 `wrap={false}`로 마지막 페이지에만, 하단 `n / N`
   - 완료 조건: 품목 30개 샘플에서 여러 페이지로 나뉘고 각 페이지에 머리글 반복, 합계는 마지막 페이지에만, 긴 품목명이 셀 안에서 줄바꿈
   - 의존성: P3-2
-- [ ] **[P3-4] (Should) 한글 금액 표기 · 비고·계좌 (PDF)** `⏭ 2차` `난이도: S` `예상: 0.5일`
+- [x] **[P3-4] (Should) 한글 금액 표기 · 비고·계좌 (PDF)** `⏭ 2차` `난이도: S` `예상: 0.5일`
   - 설명: `formatKrwInWords()` — "일금 삼십구만천오십원정"(`lib/quote/format.ts`), PDF 하단 비고·입금 계좌
   - 완료 조건: 391,050 → "일금 삼십구만천오십원정", 0원·1억 이상 경계 값 테스트 통과
   - 의존성: P3-2
+  - 결과 (2026-12-26): ✅ `formatKrwInWords()` (만·억·조 앞 '일' 유지, 십·백·천 앞 생략), PDF 합계 줄 `일금 …원정 (₩…)`, 비고·입금 계좌·승인 표시. 경계 테스트 7개
 - [x] **[P3-5] `/q/[token]/pdf/route.ts` — Route Handler** `🚀 1차` `난이도: M` `예상: 0.5~1일`
   - 설명: `RouteContext<'/q/[token]/pdf'>`, 페이지와 같은 토큰 검사·`getQuoteByToken`·공개 판정. 만료 → 410(PDF 미생성), 미공개·없음 → 404. `renderToBuffer` 후 헤더: `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="quote.pdf"; filename*=UTF-8''<견적서_<견적번호>_<클라이언트명>.pdf 인코딩>`, `X-Robots-Tag: noindex`, `Cache-Control: private, no-store`. 파일명 금지 문자 치환
   - 완료 조건: FR-04·FR-05(PDF)·FR-06 수용 기준을 `curl -I`로 확인, 품목 30개 서버 처리 3초 이하·파일 1MB 이하(로그로 측정)
@@ -385,10 +393,12 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: Notion 장애·검증 실패·PDF 렌더 실패 경로에 `logger.error`. 토큰 전체·Notion 페이지 ID는 기록하지 않음
   - 완료 조건: 발행일 누락 샘플 접속 시 Sentry에 누락 필드명이 담긴 이벤트 1건 생성 (FR-07)
   - 의존성: P2-6, P3-5
-- [ ] **[P4-2] 열람·다운로드 `logger.info` 기록** `⏭ 2차` `난이도: S` `예상: 0.5일 미만`
+  - 결과 (2026-12-26): 🟡 코드 완료 — Notion 장애(단계·코드·상태만 기록, 원본 메시지 미포함), PDF 생성 실패 → 500 텍스트. **Sentry 이벤트 확인은 `NEXT_PUBLIC_SENTRY_DSN` 설정 후** (현재 미설정)
+- [x] **[P4-2] 열람·다운로드 `logger.info` 기록** `⏭ 2차` `난이도: S` `예상: 0.5일 미만`
   - 설명: 견적서 열람·PDF 다운로드 시 토큰 앞 6자만 기록. 프로덕션은 `warn` 이상만 출력하므로 KPI(다운로드율) 집계 경로를 확정해야 함 (Open Question Q9)
   - 완료 조건: 로그에 토큰 전체가 남지 않음, 집계 방법이 README에 문서화
   - 의존성: P2-2, P3-5
+  - 결과 (2026-12-26): ✅ `quote.view`·`quote.download(ok/expired)` info 로그(토큰 앞 6자), `LOG_LEVEL` 환경변수. 집계 방법은 README '열람·다운로드 집계' (Q9 결정). 프로덕션 반영에는 Vercel에 `LOG_LEVEL=info` 추가 필요
 - [x] **[P4-3] 보안 점검** `🚀 1차` `난이도: S` `예상: 0.5일`
   - 설명: 클라이언트 번들에 `NOTION_` 문자열 미포함 확인, HTML·PDF에 Notion 페이지 ID 미노출, 오류 화면에 원본 메시지 미노출, `/q/*` 헤더 확인
   - 완료 조건: `.next/static` 검색 결과 `NOTION_API_KEY`·DB ID 0건, PRD §4 보안 항목 체크리스트 전부 통과
@@ -409,6 +419,7 @@ PRD 우선순위 매핑: **P0 → Must**, **P1 → Should**, **P2 → Could**, *
   - 설명: README에 작성자 운영 가이드(흐름 A~D: 작성 → 발송 → 수정 반영 최대 5분 → 링크 회수) 추가. 실제 클라이언트 1명에게 발송 후 피드백 수집
   - 완료 조건: 흐름 A를 Notion 입력 완료 후 2분 이내에 수행, 흐름 D(토큰 삭제)로 5분 이내 404 확인, 시범 클라이언트 피드백 기록
   - 의존성: P4-5
+  - 결과 (2026-12-26): 🟡 운영 가이드(흐름 A~D·재발급)는 README에 작성. 시범 발송은 P0-4(실제 공급자 정보) 이후
 
 ---
 
@@ -512,10 +523,10 @@ PRD §13.3 미해결 질문 + 로드맵 작성 중 추가로 발견한 사항.
 - [ ] **Q3. 공급자 정보 위치와 실제 값** — `siteConfig.issuer`(코드) 유지 vs Notion `설정` 페이지. 실제 사업자 정보·로고 파일 제공 시점은? → P0-4, P2-3, P3-2
 - [ ] **Q4. 배포 대상** — Vercel 무료 플랜 확정인가? (PDF 함수 실행 시간·번들 크기 제한) → P3-1, P4-5
 - [ ] **Q5. 도메인** — `NEXT_PUBLIC_SITE_URL`에 쓸 도메인이 정해졌는가? 토큰 발급 후 도메인을 바꾸면 이미 보낸 링크가 깨진다 → P1-9, P4-5
-- [ ] **Q6. `만료` 상태 동기화** — 유효기간 경과 시 Notion `상태`를 `만료`로 바꾸는 작업을 스크립트가 해야 하는가, 수동인가? (앱 판정에는 영향 없음) → P1-9
+- [x] **Q6. `만료` 상태 동기화** — **결정 (2026-12-26): 스크립트는 토큰 발급만. 상태는 작성자가 수동 관리** (앱의 만료 판정은 날짜 기준이라 영향 없음). — 유효기간 경과 시 Notion `상태`를 `만료`로 바꾸는 작업을 스크립트가 해야 하는가, 수동인가? (앱 판정에는 영향 없음) → P1-9
 - [ ] **Q7. 카카오톡 인앱 브라우저 안내** — 다운로드가 막히면 "외부 브라우저로 열기" 안내를 넣을 것인가? → P3-6
-- [ ] **Q8. (추가) 테스트 러너 도입** — PRD·`CLAUDE.md`는 테스트 러너 없이 `typecheck`·`lint`·`format:check`만 요구한다. 금액·만료 경계 검증을 위해 Vitest를 도입할 것인가? → P0-5, P1-5, P1-6
-- [ ] **Q9. (추가) KPI 로그 수집 경로** — `logger`는 프로덕션에서 `warn` 이상만 출력하므로 `logger.info` 열람·다운로드 로그가 남지 않는다. 프로덕션 로그 레벨 조정, Sentry breadcrumb/metric, Vercel Analytics 중 무엇으로 다운로드율을 집계할 것인가? → P4-2
+- [x] **Q8. (추가) 테스트 러너 도입** — **결정 (2026-12-13): Vitest 도입, 2026-12-26 P0-5로 완료.** — PRD·`CLAUDE.md`는 테스트 러너 없이 `typecheck`·`lint`·`format:check`만 요구한다. 금액·만료 경계 검증을 위해 Vitest를 도입할 것인가? → P0-5, P1-5, P1-6
+- [x] **Q9. (추가) KPI 로그 수집 경로** — **결정 (2026-12-26): `LOG_LEVEL=info` + Vercel 로그 검색** (README '열람·다운로드 집계'). — `logger`는 프로덕션에서 `warn` 이상만 출력하므로 `logger.info` 열람·다운로드 로그가 남지 않는다. 프로덕션 로그 레벨 조정, Sentry breadcrumb/metric, Vercel Analytics 중 무엇으로 다운로드율을 집계할 것인가? → P4-2
 - [ ] **Q10. (추가) 품목 100개 초과 처리** — PRD는 최대 100개로 제한한다. 초과 시 오류 화면(검증 실패)으로 처리해도 되는가, 앞 100개만 표시하는가? → P1-4, P1-8
 - [ ] **Q11. (추가) 견적번호 중복** — 작성자가 직접 입력하므로 중복 가능. 파일명 외 영향이 없으므로 허용해도 되는가? → P1-4
 

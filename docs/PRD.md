@@ -569,13 +569,13 @@ PDF가 같은 `calcTotals()`를 써야 두 결과가 어긋나지 않는다.
 - [x] `src/lib/env.ts` 환경변수 검증, `.env.example` 갱신 (M0에서 선반영)
 - [x] `notion/client.ts`, `mappers.ts`, `quotes.ts` 구현 — 완료 조건: 샘플 토큰으로 `Quote` 객체가 반환되고 잘못된 토큰은 `null`
 - [x] `quote/schema.ts`, `calc.ts`, `status.ts`, `format.ts` 구현 — 완료 조건: FR-03 예시 금액, Asia/Seoul 만료 경계(당일 23:59:59) 수동 검증
-- [ ] `scripts/issue-tokens.ts` — 완료 조건: FR-09 수용 기준 충족
+- [ ] `scripts/issue-tokens.ts` — 완료 조건: FR-09 수용 기준 충족 (2026-12-26 구현 완료, 토큰 없는 견적서로 실데이터 검증 대기)
 
 ### M2. 웹 화면 (3일)
 
 - [x] `/q/[token]` 페이지, 레이아웃(`noindex`), not-found, 만료 화면 — 완료 조건: FR-01·02·05·06 충족
 - [x] `components/quote/*` 구현, 표/카드 반응형 전환 — 완료 조건: 375·768·1280px에서 FR-08 충족
-- [ ] Pretendard `next/font/local` 적용
+- [x] Pretendard `next/font/local` 적용 (KS X 1001 WOFF2 서브셋)
 - [x] `Referrer-Policy: no-referrer` 헤더 적용 (M0에서 선반영) (`next.config.ts`의 `headers`)
 
 ### M3. PDF (3일)
@@ -586,10 +586,10 @@ PDF가 같은 `calcTotals()`를 써야 두 결과가 어긋나지 않는다.
 
 ### M4. 마무리와 배포 (2일)
 
-- [ ] 오류 경로 `logger.error` 연결, Sentry에서 이벤트 확인
-- [ ] 열람·다운로드 `logger.info` 기록
-- [ ] `npm run typecheck && npm run lint && npm run format:check` 통과
-- [ ] `code-reviewer` 서브에이전트 리뷰 반영
+- [ ] 오류 경로 `logger.error` 연결, Sentry에서 이벤트 확인 (연결 완료, Sentry DSN 설정 후 확인 대기)
+- [x] 열람·다운로드 `logger.info` 기록 (`LOG_LEVEL=info`로 프로덕션 출력)
+- [x] `npm run typecheck && npm run lint && npm run format:check` 통과 (+ `npm run test`, CI)
+- [x] `code-reviewer` 서브에이전트 리뷰 반영 (1차 P4-4, 2차 2026-12-26)
 - [ ] Vercel 배포, 환경변수 등록, 실제 클라이언트 1명에게 시범 발송
 
 ---

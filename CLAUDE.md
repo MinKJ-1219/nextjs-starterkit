@@ -20,6 +20,7 @@ npm run typecheck        # tsc --noEmit (타입만 검사)
 npm run test               # Vitest 단위 테스트 (src/lib/quote/*.test.ts)
 npm run format             # Prettier로 전체 파일 포맷
 npm run format:check        # 포맷 여부만 검사 (CI용)
+npm run issue-tokens         # 발송 견적서에 공유 토큰 발급 (로컬 전용, -- --dry-run 지원)
 ```
 
 커밋 전 확인은 `typecheck` + `lint` + `format:check` + `test`. 단위 테스트는
