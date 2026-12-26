@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 
 /** 견적서 화면 전용 최소 레이아웃. 사이트 헤더·푸터 없이 본문만 렌더링합니다. */
 export default function QuoteLayout({ children }: LayoutProps<"/q/[token]">) {
-  return <main className="bg-muted/40 flex flex-1 flex-col">{children}</main>;
+  return (
+    <main className="bg-muted/40 flex flex-1 flex-col print:bg-transparent">
+      {children}
+    </main>
+  );
 }

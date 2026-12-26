@@ -29,7 +29,7 @@ export function DownloadButton({ token, className }: DownloadButtonProps) {
 /** 모바일(md 미만) 하단 고정 다운로드 바. 본문에는 이 높이만큼 하단 여백(pb-24)을 둡니다 (FR-08). */
 export function MobileDownloadBar({ token }: { token: string }) {
   return (
-    <div className="bg-background/95 fixed inset-x-0 bottom-0 z-10 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+    <div className="bg-background/95 fixed inset-x-0 bottom-0 z-10 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden print:hidden">
       <DownloadButton token={token} className="w-full" />
     </div>
   );

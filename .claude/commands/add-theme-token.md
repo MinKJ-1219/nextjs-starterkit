@@ -10,7 +10,8 @@ allowed-tools: Read, Edit, Bash(npm run format:*), Bash(npm run build:*)
 
 - `@theme inline` — Tailwind 유틸리티 이름 매핑 (`--color-*`, `--font-*`, `--radius-*`)
 - `:root` — 라이트 모드 실제 값 (oklch)
-- `.dark` — 다크 모드 실제 값 (oklch)
+- `.dark` — 다크 모드 실제 값 (oklch). 인쇄 시 라이트로 출력되도록 `@media screen { ... }` 안에
+  들어 있으므로, 이 블록 밖으로 꺼내지 말 것
 
 인자: `$ARGUMENTS`
 

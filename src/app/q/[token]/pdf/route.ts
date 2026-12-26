@@ -3,7 +3,7 @@ import { connection } from "next/server";
 
 import { renderQuotePdf } from "@/components/quote/pdf/quote-pdf";
 import { logger } from "@/lib/logger";
-import { getQuoteByToken } from "@/lib/notion/quotes";
+import { QuoteLoadError, getQuoteByToken, tokenPrefix } from "@/lib/notion/quotes";
 import type { Quote } from "@/lib/quote/schema";
 import { isExpired, isPublic, isValidShareToken } from "@/lib/quote/status";
 
@@ -34,21 +34,37 @@ function contentDisposition(quote: Quote): string {
 }
 
 /** 텍스트 오류 응답. 웹 404 화면과 마찬가지로 존재 여부를 구분하는 문구를 쓰지 않습니다. */
-function textResponse(status: 404 | 410, message: string): Response {
+function textResponse(status: 404 | 410 | 500, message: string): Response {
   return new Response(message, {
     status,
     headers: { ...BASE_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
   });
 }
 
-/** 견적서 PDF 다운로드 (FR-04). 만료 시 410, 비공개·없음·형식 오류는 404. */
+/** 서버 오류 안내. 원인(Notion 메시지·누락 필드명)은 응답에 담지 않고 logger.error로만 남깁니다. */
+const SERVER_ERROR_MESSAGE = "견적서를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+
+/** 견적서 PDF 다운로드 (FR-04). 만료 시 410, 비공개·없음·형식 오류는 404, 조회·생성 실패는 500. */
 export async function GET(_request: NextRequest, ctx: RouteContext<"/q/[token]/pdf">) {
   const { token } = await ctx.params;
   if (!isValidShareToken(token)) {
     return textResponse(404, "견적서를 찾을 수 없습니다. 링크를 다시 확인해 주세요.");
   }
 
-  const quote = await getQuoteByToken(token);
+  let quote: Quote | null;
+  try {
+    quote = await getQuoteByToken(token);
+  } catch (error) {
+    // Notion 장애·데이터 검증 실패(QuoteLoadError)는 getQuoteByToken이 이미 기록했다.
+    // 그 밖의 예외(환경변수 누락 등)는 여기서 잡으면 onRequestError에 닿지 않으므로 직접 기록한다.
+    if (!(error instanceof QuoteLoadError)) {
+      logger.error("견적서 조회 실패", {
+        token: tokenPrefix(token),
+        error: error instanceof Error ? error.name : "unknown",
+      });
+    }
+    return textResponse(500, SERVER_ERROR_MESSAGE);
+  }
   if (!quote || !isPublic(quote.status)) {
     return textResponse(404, "견적서를 찾을 수 없습니다. 링크를 다시 확인해 주세요.");
   }
@@ -56,13 +72,26 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/q/[token]/p
   // 만료 판정은 캐시 밖, 요청 시점의 현재 시각으로 한다.
   await connection();
   if (isExpired(quote.validUntil, new Date())) {
+    logger.info("quote.download", { token: tokenPrefix(token), result: "expired" });
     return textResponse(410, "유효기간이 지난 견적서입니다.");
   }
 
   const startedAt = performance.now();
-  const pdf = await renderQuotePdf(quote);
-  logger.debug("PDF 생성", {
-    token: token.slice(0, 6),
+  let pdf: Buffer;
+  try {
+    pdf = await renderQuotePdf(quote);
+  } catch (error) {
+    logger.error("PDF 생성 실패", {
+      token: tokenPrefix(token),
+      items: quote.items.length,
+      error: error instanceof Error ? error.name : "unknown",
+    });
+    return textResponse(500, SERVER_ERROR_MESSAGE);
+  }
+  // KPI(다운로드율) 집계용 이벤트. 프로덕션은 LOG_LEVEL=info일 때 출력된다 (P4-2).
+  logger.info("quote.download", {
+    token: tokenPrefix(token),
+    result: "ok",
     items: quote.items.length,
     bytes: pdf.byteLength,
     ms: Math.round(performance.now() - startedAt),

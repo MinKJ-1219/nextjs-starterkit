@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 
 /**
- * 서버에서 읽는 환경변수 스키마.
+ * 서버에서 읽는 환경변수 스키마 (Notion·공유 URL).
+ * `LOG_LEVEL`은 클라이언트에서도 쓰는 logger가 직접 검증하므로 여기에 두지 않습니다 (`src/lib/logger.ts`).
  * Notion 변수는 NEXT_PUBLIC_ 접두사가 없어 브라우저 번들에 포함되지 않습니다.
  * NEXT_PUBLIC_SITE_URL은 공개 값이며, 공유 URL 조합을 위해 끝의 `/`를 제거해 정규화합니다.
  */

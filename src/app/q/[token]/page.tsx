@@ -4,7 +4,8 @@ import { connection } from "next/server";
 
 import { QuoteExpired } from "@/components/quote/quote-expired";
 import { QuoteView } from "@/components/quote/quote-view";
-import { getQuoteByToken } from "@/lib/notion/quotes";
+import { logger } from "@/lib/logger";
+import { getQuoteByToken, tokenPrefix } from "@/lib/notion/quotes";
 import type { Quote } from "@/lib/quote/schema";
 import { daysUntil, isExpired, isPublic, isValidShareToken } from "@/lib/quote/status";
 
@@ -39,8 +40,11 @@ async function QuoteContent({ quote, token }: { quote: Quote; token: string }) {
   // 현재 시각은 프리렌더·캐시에 고정되면 안 되므로 요청이 들어온 뒤에 읽는다.
   await connection();
   const now = new Date();
+  const expired = isExpired(quote.validUntil, now);
+  // KPI(열람 대비 다운로드율) 집계용 이벤트. 프로덕션은 LOG_LEVEL=info일 때 출력된다 (P4-2).
+  logger.info("quote.view", { token: tokenPrefix(token), expired });
 
-  if (isExpired(quote.validUntil, now)) {
+  if (expired) {
     return <QuoteExpired quoteNumber={quote.quoteNumber} validUntil={quote.validUntil} />;
   }
   return (

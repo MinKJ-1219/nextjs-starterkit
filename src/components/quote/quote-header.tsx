@@ -1,3 +1,5 @@
+import { BadgeCheckIcon } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { siteConfig } from "@/config/site";
@@ -8,12 +10,12 @@ import type { Quote } from "@/lib/quote/schema";
 const DUE_SOON_DAYS = 7;
 
 type QuoteHeaderProps = {
-  quote: Pick<Quote, "title" | "quoteNumber">;
+  quote: Pick<Quote, "title" | "quoteNumber" | "status">;
   /** 데스크톱 상단 우측 액션 (다운로드 버튼) */
   action?: React.ReactNode;
 };
 
-/** 로고·"견적서"·견적번호·제목을 표시합니다. */
+/** 로고·"견적서"·견적번호·제목과 승인 배지(FR-12)를 표시합니다. */
 export function QuoteHeader({ quote, action }: QuoteHeaderProps) {
   const { logoPath, companyName } = siteConfig.issuer;
 
@@ -24,12 +26,25 @@ export function QuoteHeader({ quote, action }: QuoteHeaderProps) {
           // eslint-disable-next-line @next/next/no-img-element -- 작은 정적 로고라 최적화가 필요 없습니다.
           <img src={logoPath} alt={companyName} className="mb-2 h-8 w-auto self-start" />
         ) : null}
-        <p className="text-muted-foreground text-sm">견적서 · No. {quote.quoteNumber}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-muted-foreground text-sm">
+            견적서 · No. {quote.quoteNumber}
+          </p>
+          {quote.status === "승인" ? (
+            // 색상만으로 구분하지 않도록 아이콘과 "승인됨" 텍스트를 함께 표시한다.
+            <Badge>
+              <BadgeCheckIcon data-icon="inline-start" aria-hidden />
+              승인됨
+            </Badge>
+          ) : null}
+        </div>
         <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere break-keep md:text-3xl">
           {quote.title}
         </h1>
       </div>
-      {action ? <div className="hidden shrink-0 md:block">{action}</div> : null}
+      {action ? (
+        <div className="hidden shrink-0 md:block print:hidden">{action}</div>
+      ) : null}
     </header>
   );
 }

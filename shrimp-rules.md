@@ -12,7 +12,7 @@
   `@notionhq/client` · `@react-pdf/renderer` · Sentry.
 - 진행 단계: **M0 완료**. 다음 작업은 M1(Notion 연동) → M2(웹) → M3(PDF) → M4(배포).
   **마일스톤 순서를 건너뛰지 말 것.**
-- ROADMAP Phase 0 잔여: P0-5(Vitest)·P0-6(CI) 진행 예정, P0-4(실제 공급자 정보)는 **보류**.
+- ROADMAP Phase 0 잔여: P0-4(실제 공급자 정보)만 **보류**. P0-5(Vitest)·P0-6(CI)는 2026-12-26 완료.
 - 작업 단위는 ROADMAP의 Task ID(`P0-5`, `P1-3` 등)로 부른다. 커밋·PR·태스크 이름에 ID를 포함한다.
 
 ## 2. 디렉터리 배치 규칙
@@ -33,7 +33,7 @@
 | `src/config/site.ts`      | `siteConfig` 단일 소스                               | 서비스명·설명·`issuer`                                      |
 | `src/hooks/`              | 클라이언트 훅                                        | —                                                           |
 | `src/assets/fonts/`       | Pretendard 원본 정적 TTF + `OFL.txt`                 | PDF용. 파일 수정(서브셋) 금지                               |
-| `scripts/issue-tokens.ts` | 토큰 발급 (저장소 루트, 예정)                        | `tsx`로 실행, 로컬 전용                                     |
+| `scripts/issue-tokens.ts` | 토큰 발급 (저장소 루트)                              | `tsx --conditions=react-server`로 실행, 로컬 전용           |
 | `public/brand/logo.png`   | 공급자 로고                                          | 웹·PDF 같은 파일 사용                                       |
 
 - PRD §6.7에 정의된 파일명을 그대로 사용한다. 임의로 다른 이름·위치를 만들지 말 것.
@@ -143,7 +143,7 @@
 1. Next.js API를 쓰기 전 `node_modules/next/dist/docs/`의 해당 문서를 확인한다.
 2. PRD 해당 절(FR-ID, §6.x)을 읽고 수용 기준을 확인한다.
 3. 구현한다.
-4. `npm run typecheck && npm run lint && npm run format:check` 실행 (테스트 러너 없음).
+4. `npm run typecheck && npm run lint && npm run format:check && npm run test` 실행.
 5. 기능 추가·로직 변경이면 `code-reviewer` 서브에이전트로 리뷰한다 (오타 수정은 생략 가능).
 6. §5 동기화 표에 해당하는 파일을 갱신한다.
 

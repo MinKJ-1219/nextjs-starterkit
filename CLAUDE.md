@@ -16,13 +16,17 @@ npm run dev          # 개발 서버 (Turbopack)
 npm run build         # 프로덕션 빌드
 npm run start          # 빌드 결과 실행
 npm run lint            # ESLint 검사
-npm run typecheck        # tsc --noEmit (타입만 검사, 별도 test 러너 없음)
+npm run typecheck        # next typegen && tsc --noEmit (라우트 타입 생성 후 타입 검사)
+npm run test               # Vitest 단위 테스트 (src/lib/quote/*.test.ts)
 npm run format             # Prettier로 전체 파일 포맷
 npm run format:check        # 포맷 여부만 검사 (CI용)
+npm run issue-tokens         # 발송 견적서에 공유 토큰 발급 (로컬 전용, -- --dry-run 지원)
 ```
 
-테스트 러너는 구성되어 있지 않다 (`npm run test` 없음). 커밋 전 확인은
-`typecheck` + `lint` + `format:check`로 대체한다.
+커밋 전 확인은 `typecheck` + `lint` + `format:check` + `test`. 단위 테스트는
+`src/lib/quote/*`의 순수 함수만 대상으로 하며, 테스트 파일은 대상 옆에 `*.test.ts`로
+둔다 (`server-only` 모듈·컴포넌트는 범위 밖). Vitest는 `@types/node@20`과 호환되는
+4.x를 쓴다 (5.x는 `@types/node@22` 이상을 요구).
 
 `npm audit fix --force`를 실행하지 말 것 — Next.js가 내부 번들링한
 postcss/sharp 취약점에 대한 제안이 Next.js를 9.x로 다운그레이드시킨다.

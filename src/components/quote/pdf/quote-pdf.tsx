@@ -12,7 +12,12 @@ import {
 
 import { siteConfig } from "@/config/site";
 import { calcItemAmount, calcTotals, type QuoteTotals } from "@/lib/quote/calc";
-import { formatDate, formatKrw, formatNumber } from "@/lib/quote/format";
+import {
+  formatDate,
+  formatKrw,
+  formatKrwInWords,
+  formatNumber,
+} from "@/lib/quote/format";
 import type { Quote } from "@/lib/quote/schema";
 import { PDF_FONT_FAMILY, pdfColors, pdfLayout } from "./pdf-theme";
 import { registerPdfFonts } from "./register-fonts";
@@ -54,10 +59,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 8,
-    marginBottom: 12,
     borderBottom: `0.5pt solid ${pdfColors.border}`,
   },
   metaDates: { flexDirection: "row", gap: 16 },
+  amount: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+    paddingVertical: 8,
+    marginBottom: 12,
+    borderBottom: `0.5pt solid ${pdfColors.border}`,
+  },
   total: { fontSize: pdfLayout.totalFontSize, fontWeight: 700 },
   tableHeader: {
     flexDirection: "row",
@@ -90,6 +102,8 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     fontSize: 11,
   },
+  remarks: { marginTop: 16, gap: 8 },
+  remarkBlock: { gap: 2 },
   // 페이지 번호: react-pdf 4.9에서 Page에 paddingBottom이 있으면 절대 위치 bottom을 준
   // render 텍스트가 보이지 않아(P3-3 확인), 페이지 높이 기준 top과 left·right로 배치한다.
   pageNumber: {
@@ -133,6 +147,24 @@ function TotalsBlock({ totals }: { totals: QuoteTotals }) {
       <View style={styles.totalsGrand}>
         <Text>합계</Text>
         <Text>{formatKrw(totals.total)}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** 비고(Notion)·입금 계좌(siteConfig). 합계 블록 뒤, 마지막 페이지에 놓입니다 (FR-13). */
+function RemarksBlock({ note, bankAccount }: { note?: string; bankAccount: string }) {
+  return (
+    <View style={styles.remarks}>
+      {note ? (
+        <View style={styles.remarkBlock}>
+          <Text style={styles.partyLabel}>비고</Text>
+          <Text>{note}</Text>
+        </View>
+      ) : null}
+      <View style={styles.remarkBlock} wrap={false}>
+        <Text style={styles.partyLabel}>입금 계좌</Text>
+        <Text>{bankAccount}</Text>
       </View>
     </View>
   );
@@ -202,10 +234,13 @@ export function QuotePdf({ quote }: { quote: Quote }) {
               {formatDate(quote.validUntil)}까지
             </Text>
           </View>
-          <Text>
-            <Text style={styles.muted}>합계 금액 (부가세 포함) </Text>
-            <Text style={styles.total}>{formatKrw(totals.total)}</Text>
-          </Text>
+          {quote.status === "승인" ? <Text style={styles.bold}>승인됨</Text> : null}
+        </View>
+
+        <View style={styles.amount}>
+          <Text style={styles.muted}>합계 금액 (부가세 포함)</Text>
+          <Text style={styles.total}>{formatKrwInWords(totals.total)}</Text>
+          <Text>(₩{formatNumber(totals.total)})</Text>
         </View>
 
         <ItemsTableHeader />
@@ -225,6 +260,7 @@ export function QuotePdf({ quote }: { quote: Quote }) {
         )}
 
         <TotalsBlock totals={totals} />
+        <RemarksBlock note={quote.note} bankAccount={issuer.bankAccount} />
       </Page>
     </Document>
   );
