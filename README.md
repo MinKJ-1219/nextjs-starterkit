@@ -36,7 +36,7 @@ npm run dev
 | `npm run build`        | 프로덕션 빌드                                         |
 | `npm run start`        | 빌드 결과 실행                                        |
 | `npm run lint`         | ESLint 검사                                           |
-| `npm run typecheck`    | `tsc --noEmit`으로 타입만 검사                        |
+| `npm run typecheck`    | 라우트 타입 생성(`next typegen`) 후 `tsc --noEmit`    |
 | `npm run test`         | Vitest 단위 테스트 실행                               |
 | `npm run format`       | Prettier로 전체 파일 포맷                             |
 | `npm run format:check` | 포맷 여부만 검사 (CI용)                               |

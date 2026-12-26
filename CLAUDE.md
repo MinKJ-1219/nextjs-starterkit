@@ -16,7 +16,7 @@ npm run dev          # 개발 서버 (Turbopack)
 npm run build         # 프로덕션 빌드
 npm run start          # 빌드 결과 실행
 npm run lint            # ESLint 검사
-npm run typecheck        # tsc --noEmit (타입만 검사)
+npm run typecheck        # next typegen && tsc --noEmit (라우트 타입 생성 후 타입 검사)
 npm run test               # Vitest 단위 테스트 (src/lib/quote/*.test.ts)
 npm run format             # Prettier로 전체 파일 포맷
 npm run format:check        # 포맷 여부만 검사 (CI용)
