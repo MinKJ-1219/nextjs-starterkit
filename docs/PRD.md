@@ -569,7 +569,7 @@ PDF가 같은 `calcTotals()`를 써야 두 결과가 어긋나지 않는다.
 - [x] `src/lib/env.ts` 환경변수 검증, `.env.example` 갱신 (M0에서 선반영)
 - [x] `notion/client.ts`, `mappers.ts`, `quotes.ts` 구현 — 완료 조건: 샘플 토큰으로 `Quote` 객체가 반환되고 잘못된 토큰은 `null`
 - [x] `quote/schema.ts`, `calc.ts`, `status.ts`, `format.ts` 구현 — 완료 조건: FR-03 예시 금액, Asia/Seoul 만료 경계(당일 23:59:59) 수동 검증
-- [ ] `scripts/issue-tokens.ts` — 완료 조건: FR-09 수용 기준 충족 (2026-12-26 구현 완료, 토큰 없는 견적서로 실데이터 검증 대기)
+- [x] `scripts/issue-tokens.ts` — 완료 조건: FR-09 수용 기준 충족 (2026-12-26 실데이터 검증 통과)
 
 ### M2. 웹 화면 (3일)
 
